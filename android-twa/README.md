@@ -46,7 +46,7 @@ bubblewrap init --manifest=https://markaao.com/manifest.webmanifest --directory=
 ```
 
 During initialization, confirm:
-- Package ID: `com.markaao.app` (only after checking it is unused in the Play Console account).
+- Package ID: `com.markaao.app` (owner-confirmed; create or verify the matching app record in the Play Console before the first upload).
 - App name and launcher name: `MARKA`.
 - Start URL: `/app`.
 - Orientation: `default` (do not lock to portrait).
@@ -66,7 +66,7 @@ Bubblewrap generates a signed APK for device testing and an Android App Bundle (
 
 ## Digital Asset Links
 
-A Trusted Web Activity needs a verified relationship between the Android package and markaao.com. After the package ID is confirmed in Play Console and the final Play App Signing certificate SHA-256 fingerprint is known, publish the generated statement at:
+A Trusted Web Activity needs a verified relationship between the Android package and markaao.com. After the matching `com.markaao.app` app record exists in Play Console and the final Play App Signing certificate SHA-256 fingerprint is known, publish the generated statement at:
 
 `https://markaao.com/.well-known/assetlinks.json`
 
@@ -78,7 +78,7 @@ Do not submit to production until all of these are complete:
 
 1. Source-level PWA checks and the general MARKA CI pass.
 2. Bubblewrap's live-site quality validation passes against the release origin.
-3. The package ID is confirmed against the Play Console app record; the generated Android project targets API 36 and builds a signed AAB with the protected upload key.
+3. The owner-confirmed package ID `com.markaao.app` matches the Play Console app record; the generated Android project targets API 36 and builds a signed AAB with the protected upload key.
 4. Digital Asset Links is live and verified against the Play App Signing certificate.
 5. Physical-device QA covers login/session persistence, location permissions, maps, Mobility, Marketplace, deep links, back navigation, external links, uploads, notifications (if enabled), and small/large/foldable screens.
 6. Play Console listing, privacy policy, Data safety, content rating, target API, screenshots, and testing-track requirements are complete; the signed AAB is uploaded to an internal testing track and verified before wider release.
@@ -89,6 +89,6 @@ Do not submit to production until all of these are complete:
 - Store keystore bytes and passwords only in GitHub Actions encrypted secrets or a protected release environment; never paste them into chat, source files, workflow logs, or artifacts.
 - Restrict signing jobs to reviewed code on `main` and require environment approval before secrets are exposed.
 - The upload key signs the AAB submitted to Play. If Play App Signing is enabled, Google manages the app-signing key; Digital Asset Links must use Google's app-signing certificate fingerprint.
-- Confirm the final package ID in Play Console before the first upload. Android application IDs cannot be changed after the app is published.
+- The product owner confirmed `com.markaao.app`; verify/create that exact app record in Play Console before the first upload. Android application IDs cannot be changed after the app is published.
 
 This configuration and workflow are preparation, not a claim that an AAB has already been signed, tested on physical devices, or accepted by Google Play.
