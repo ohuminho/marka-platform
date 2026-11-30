@@ -176,6 +176,7 @@ def enrich_records(
         municipality_collection, legal_index, expected_count, allowed_province_keys
     )
     stats = Counter()
+    conflict_examples = []
     enriched = []
 
     for original in records:
@@ -212,6 +213,15 @@ def enrich_records(
 
         if province_conflict or municipality_conflict:
             stats["administrative_conflicts"] += 1
+            if len(conflict_examples) < 50:
+                conflict_examples.append({
+                    "name": record.get("name"),
+                    "sourceRef": record.get("sourceRef"),
+                    "existingProvince": existing_province or None,
+                    "polygonProvince": spatial_province,
+                    "existingMunicipality": existing_municipality or None,
+                    "polygonMunicipality": spatial_municipality,
+                })
             enriched.append(record)
             continue
 
@@ -232,6 +242,7 @@ def enrich_records(
     enriched, duplicates_merged = deduplicate_import_keys(enriched)
     stats["repaired_source_geometries"] = repaired_geometry_count
     stats["duplicates_merged_for_database_uniqueness"] = duplicates_merged
+    stats["administrative_conflict_examples"] = conflict_examples
     return enriched, dict(stats)
 
 
@@ -273,6 +284,13 @@ def main() -> int:
     report["recordsWithoutMunicipality"] = len(enriched) - report["recordsWithMunicipality"]
     report["recordsWithoutProvince"] = sum(1 for item in enriched if not item.get("province"))
     report["recordsByProvince"] = dict(sorted(Counter(item.get("province") or "UNASSIGNED" for item in enriched).items()))
+    coverage = {}
+    for item in enriched:
+        province = item.get("province") or "UNASSIGNED"
+        province_counts = coverage.setdefault(province, {"total": 0, "withMunicipality": 0, "withoutMunicipality": 0})
+        province_counts["total"] += 1
+        province_counts["withMunicipality" if item.get("municipality") else "withoutMunicipality"] += 1
+    report["municipalityCoverageByProvince"] = dict(sorted(coverage.items()))
     report.setdefault("limitations", []).append(
         "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point and the result does not conflict with existing administrative tags."
     )
