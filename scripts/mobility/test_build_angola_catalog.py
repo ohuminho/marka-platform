@@ -109,6 +109,8 @@ pharmacy = next(item for item in records if item["name"] == "Farmácia sem munic
 assert pharmacy["province"] == "Huambo"
 assert pharmacy["municipality"] is None
 assert canonical_province("Icolo-Bengo") == "Icolo e Bengo"
+assert canonical_province("Província de Icolo e Bengo") == "Icolo e Bengo"
+assert canonical_province("Icolo e Bengo Province") == "Icolo e Bengo"
 assert any(item["category"] == "SCHOOL" for item in records)
 assert report["rejectedOutsideAngola"] == 1
 assert report["rejectedUnusableGeometryOrMetadata"] == 1

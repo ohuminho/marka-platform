@@ -94,8 +94,9 @@ def normalize(value: str) -> str:
 def canonical_province(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
-    candidate = re.sub(r"^provincia\s+(de\s+)?", "", value.strip(), flags=re.I)
-    normalized = re.sub(r"\s+", " ", normalize(candidate)).strip()
+    normalized = re.sub(r"\s+", " ", normalize(value)).strip()
+    normalized = re.sub(r"^(?:provincia|province)(?:\s+(?:de|of))?\s+", "", normalized)
+    normalized = re.sub(r"\s+(?:provincia|province)$", "", normalized)
     return PROVINCES.get(normalized) or ("Icolo e Bengo" if normalized == "icolo bengo" else None)
 
 
