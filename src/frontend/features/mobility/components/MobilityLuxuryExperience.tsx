@@ -56,9 +56,16 @@ async function searchPlacesInAngola(value: string, signal: AbortSignal): Promise
     },
   );
   if (!response.ok) {
-    throw new Error(response.status === 429
-      ? "A pesquisa atingiu temporariamente o limite. Aguarde um momento."
-      : "Não foi possível pesquisar lugares agora.");
+    if (response.status === 401) {
+      throw new Error("A sessão expirou. Entre novamente para pesquisar lugares.");
+    }
+    if (response.status === 429) {
+      throw new Error("A pesquisa atingiu temporariamente o limite. Aguarde um momento.");
+    }
+    if (response.status === 503) {
+      throw new Error("O serviço de localização está temporariamente indisponível. Pode marcar o ponto directamente no mapa.");
+    }
+    throw new Error("Não foi possível pesquisar lugares agora.");
   }
   const data = await response.json() as { places?: Place[] };
   return (data.places ?? []).filter((place) =>
