@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: marka-mobility-municipality-enrichment-priority-v4
+  group: marka-mobility-angola-catalogue-v2
   cancel-in-progress: false
 
 permissions:
@@ -93,5 +93,16 @@ jobs:
             exit 0
           fi
           git commit -m "data(mobility): assign Angola municipalities by validated polygons"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            if ! git pull --rebase origin main; then
+              git rebase --abort || true
+              echo "Concurrent catalogue update caused a rebase conflict."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push raced with another main update; retrying ($attempt/3)."
+            sleep 2
+          done
+          exit 1
