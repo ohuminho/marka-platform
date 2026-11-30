@@ -26,12 +26,12 @@ The current legal structure is 21 provinces, 326 municipalities and 378 communes
 
 ## Candidate catalogue, not automatic production import
 
-The generated file `prisma/data/mobility-landmarks-angola-national.json` is a candidate catalogue. The workflow exports administrative boundary relations for province assignment and validation. The workflow:
+The generated file `prisma/data/mobility-landmarks-angola-national.json` is a candidate catalogue. The workflow exports OSM administrative relations for province assignment and downloads the Nova DPA municipal polygon layer for municipal spatial enrichment. The workflow:
 1. downloads the extract and its source timestamp (maximum accepted age: 30 days);
 2. filters and validates features;
 3. keeps the manually curated Luanda seed;
 4. deduplicates stable OSM references and normalized name/municipality pairs;
-5. runs builder tests and MARKA's import validator in dry-run mode;
+5. runs builder and municipal spatial-join tests, then MARKA's import validator in dry-run mode;
 6. uploads a short-lived GitHub Actions artifact for inspection;
 7. commits the refreshed candidate data and a report only after validation.
 
@@ -51,7 +51,7 @@ It does **not** write to the production database. This is intentional: OSM objec
 
 The current official structure is 21 provinces, 326 municipalities and 378 communes. The Government of Angola's legal nomenclature is kept in `prisma/data/angola-administrative-units-2025.json`. Older open datasets describing 18 provinces and 161 municipalities are not used as the current administrative reference.
 
-A public ArcGIS FeatureServer describing the new municipal divisions has been identified for further evaluation. It is not yet used by the builder: feature count, complete municipality-name matching, boundary quality, provenance and reuse/licensing conditions must be verified before it can be adopted as a spatial source.
+The municipal spatial source is the ArcGIS FeatureServer layer `Nova_DPA_Municipios` (layer 0), whose metadata lists polygon geometry and the `Nome_Prov` / `Nome_Munic` fields. Its description states that the new provincial and municipal boundaries are based on the Diário da República, I Série n.º 171, of 5 September 2024. The pipeline validates that all 326 polygons match the legal reference before using them. The service does not publish a clear reuse licence or copyright statement in its layer metadata; its source URL and provenance are recorded, and geometries are not redistributed in the repository. This remains a data-governance item for formal institutional confirmation.
 
 ## Operational limits
 
