@@ -42,7 +42,7 @@ type Ride = {
   metadata?: { estimatedFareMinor?: string | null } | null;
 };
 type RideResponse = { ride?: Ride | null; orchestration?: { currentStep?: string | null; recoveryRequired?: boolean } | null; recoveryRequired?: boolean; pricing?: { finalFareMinor?: string; promotionApplied?: boolean; promotionDiscountMinor?: string } | null; message?: string };
-type Quote = { currency: string; totalMinor: string; totalAOA: number };
+type Quote = { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string };
 type Place = { label: string; lat: number; lon: number };
 
 async function searchPlacesInAngola(value: string, signal: AbortSignal): Promise<Place[]> {
@@ -623,6 +623,7 @@ export default function MobilityLuxuryExperience() {
     setCreating(true);
     const payload = {
       serviceType,
+      quoteId: quote.quoteId,
       paymentMethod,
       ...(serviceType !== "MOTO_TAXI" && passengers !== "" ? { passengerCount: passengers } : {}),
       currency: "AOA",
@@ -1149,7 +1150,7 @@ export default function MobilityLuxuryExperience() {
                   : "A aguardar rota OSRM"}</p>
               </div>
               <div className="text-right">
-                <p className="text-[8px] uppercase tracking-[.16em] text-white/35">Preço estimado</p>
+                <p className="text-[8px] uppercase tracking-[.16em] text-white/35">Preço final</p>
                 <p className="mt-1 text-sm font-bold text-[#E5B84B]">{quote ? fmt(quote.totalAOA) : fareStatus === "TARIFF_NOT_CONFIGURED" ? "Tarifa pendente" : "—"}</p>
               </div>
             </div>
