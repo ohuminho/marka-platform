@@ -121,6 +121,7 @@ export default function MobilityLuxuryExperience() {
   const [originText, setOriginText] = useState("");
   const [originSuggestions, setOriginSuggestions] = useState<Place[]>([]);
   const [originSearchBusy, setOriginSearchBusy] = useState(false);
+  const [originSearchError, setOriginSearchError] = useState<string | null>(null);
   const [destination, setDestination] = useState<MobilityMapPoint | null>(null);
   const [mapPickMode, setMapPickMode] = useState<"origin" | "destination" | null>(null);
   const [route, setRoute] = useState<MobilityRoute | null>(null);
@@ -134,6 +135,7 @@ export default function MobilityLuxuryExperience() {
   const [destinationText, setDestinationText] = useState("");
   const [suggestions, setSuggestions] = useState<Place[]>([]);
   const [searchBusy, setSearchBusy] = useState(false);
+  const [destinationSearchError, setDestinationSearchError] = useState<string | null>(null);
   const [gpsBusy, setGpsBusy] = useState(false);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -340,13 +342,21 @@ export default function MobilityLuxuryExperience() {
 
   useEffect(() => {
     const value = originText.trim();
-    if (value.length < 3 || value === "A minha localização GPS" || (origin && value === origin.label) || active) return;
+    if (value.length < 2 || value === "A minha localização GPS" || (origin && value === origin.label) || active) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setOriginSearchBusy(true);
       try {
         const places = await searchPlacesInAngola(value, controller.signal);
-        if (!controller.signal.aborted) setOriginSuggestions(places);
+        if (!controller.signal.aborted) {
+          setOriginSuggestions(places);
+          setOriginSearchError(places.length ? null : "Não encontrámos resultados. Experimente acrescentar o município ou a província.");
+        }
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setOriginSuggestions([]);
+          setOriginSearchError(failure instanceof Error ? failure.message : "A pesquisa de locais está temporariamente indisponível.");
+        }
       } finally {
         if (!controller.signal.aborted) setOriginSearchBusy(false);
       }
@@ -359,13 +369,21 @@ export default function MobilityLuxuryExperience() {
 
   useEffect(() => {
     const value = destinationText.trim();
-    if (value.length < 3 || active) return;
+    if (value.length < 2 || active) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setSearchBusy(true);
       try {
         const places = await searchPlacesInAngola(value, controller.signal);
-        if (!controller.signal.aborted) setSuggestions(places);
+        if (!controller.signal.aborted) {
+          setSuggestions(places);
+          setDestinationSearchError(places.length ? null : "Não encontrámos esse local. Experimente escrever o nome do bairro, rua ou município.");
+        }
+      } catch (failure) {
+        if (!controller.signal.aborted) {
+          setSuggestions([]);
+          setDestinationSearchError(failure instanceof Error ? failure.message : "A pesquisa de destinos está temporariamente indisponível.");
+        }
       } finally {
         if (!controller.signal.aborted) setSearchBusy(false);
       }
@@ -435,6 +453,7 @@ export default function MobilityLuxuryExperience() {
     setOrigin(place);
     setOriginText(place.label);
     setOriginSuggestions([]);
+    setOriginSearchError(null);
     setRoute(null);
     setQuote(null);
     setFareByService({});
@@ -446,6 +465,7 @@ export default function MobilityLuxuryExperience() {
     setDestination(place);
     setDestinationText(place.label);
     setSuggestions([]);
+    setDestinationSearchError(null);
     setRoute(null);
     setQuote(null);
     setFareByService({});
@@ -795,7 +815,7 @@ export default function MobilityLuxuryExperience() {
 
       <form
         onSubmit={submit}
-        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (sheetExpanded ? "max-h-[min(76dvh,760px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(46dvh,460px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
+        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (mapPickMode ? "max-h-[min(28dvh,240px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : sheetExpanded ? "max-h-[min(72dvh,680px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(34dvh,320px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
       >
         <button
           type="button"
@@ -1005,7 +1025,7 @@ export default function MobilityLuxuryExperience() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMapPickMode((current) => current === "origin" ? null : "origin")}
+                  onClick={() => { setMapPickMode((current) => current === "origin" ? null : "origin"); setSheetExpanded(false); }}
                   aria-pressed={mapPickMode === "origin"}
                   aria-label="Escolher ponto de partida no mapa"
                   className={"grid h-11 w-[54px] shrink-0 place-items-center rounded-xl border text-[9px] font-bold transition-colors " + (mapPickMode === "origin" ? "border-[#E5B84B] bg-[#E5B84B] text-black" : "border-white/10 bg-white/[.04] text-white/75")}
@@ -1020,6 +1040,7 @@ export default function MobilityLuxuryExperience() {
                       const value = event.target.value;
                       setOriginText(value);
                       setOriginSuggestions([]);
+                      setOriginSearchError(null);
                       if (origin && value !== origin.label) {
                         setOrigin(null);
                         setRoute(null);
@@ -1034,9 +1055,10 @@ export default function MobilityLuxuryExperience() {
                     className="h-8 w-full bg-transparent text-sm text-white outline-none placeholder:text-white/35"
                   />
                 </div>
-                {originSearchBusy && originText.trim().length >= 3 && !active && <span className="pr-2 text-[9px] text-white/35">A pesquisar…</span>}
+                {originSearchBusy && originText.trim().length >= 2 && !active && <span className="pr-2 text-[9px] text-white/35">A pesquisar…</span>}
               </div>
               {locationStatus && <p className="px-2 pb-1 text-[10px] leading-4 text-[#E5B84B]" role="status" aria-live="polite">{locationStatus}</p>}
+              {originSearchError && !originSearchBusy && originText.trim().length >= 2 && !active && <p className="px-2 text-[10px] leading-4 text-amber-200/80" role="status">{originSearchError}</p>}
               {originSuggestions.length > 0 && !active && (
                 <div className="overflow-hidden rounded-xl border border-white/10 bg-[#101013]">
                   {originSuggestions.map((place, index) => (
@@ -1057,6 +1079,7 @@ export default function MobilityLuxuryExperience() {
                       const value = event.target.value;
                       setDestinationText(value);
                       setSuggestions([]);
+                      setDestinationSearchError(null);
                       setSearchBusy(false);
                       if (destination && value !== destination.label) {
                         setDestination(null);
@@ -1074,16 +1097,17 @@ export default function MobilityLuxuryExperience() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setMapPickMode((current) => current === "destination" ? null : "destination")}
+                  onClick={() => { setMapPickMode((current) => current === "destination" ? null : "destination"); setSheetExpanded(false); }}
                   aria-pressed={mapPickMode === "destination"}
                   aria-label="Escolher destino no mapa"
                   className={"grid h-10 w-[54px] shrink-0 place-items-center rounded-xl border text-[9px] font-bold transition-colors " + (mapPickMode === "destination" ? "border-[#E5B84B] bg-[#E5B84B] text-black" : "border-white/10 bg-white/[.04] text-white/75")}
                 >
                   MAPA
                 </button>
-                {searchBusy && destinationText.trim().length >= 3 && !active && <span className="pr-2 text-[9px] text-white/35">A pesquisar…</span>}
+                {searchBusy && destinationText.trim().length >= 2 && !active && <span className="pr-2 text-[9px] text-white/35">A pesquisar…</span>}
               </div>
-              {suggestions.length > 0 && destinationText.trim().length >= 3 && !active && (
+              {destinationSearchError && !searchBusy && destinationText.trim().length >= 2 && !active && <p className="rounded-lg border border-amber-300/15 bg-amber-300/[.05] px-3 py-2 text-[10px] leading-4 text-amber-100/80" role="status">{destinationSearchError}</p>}
+              {suggestions.length > 0 && destinationText.trim().length >= 2 && !active && (
                 <div className="overflow-hidden rounded-xl border border-white/10 bg-[#101013]">
                   {suggestions.map((place, index) => (
                     <button key={place.label + index} type="button" onClick={() => chooseDestination(place)} className="flex min-h-11 w-full items-center gap-3 border-b border-white/[.06] px-3 text-left text-xs text-white/80 last:border-0 hover:bg-white/[.05]">
@@ -1093,14 +1117,14 @@ export default function MobilityLuxuryExperience() {
                   ))}
                 </div>
               )}
-              {!searchBusy && suggestions.length === 0 && destinationText.trim().length >= 3 && !active && !destination && (
+              {!searchBusy && !destinationSearchError && suggestions.length === 0 && destinationText.trim().length >= 2 && !active && !destination && (
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E5B84B]/15 bg-[#E5B84B]/[.045] px-3 py-2.5">
                   <p className="min-w-0 text-[10px] leading-4 text-white/65">
                     Não encontrámos esse lugar na pesquisa. Pode marcar o destino directamente no mapa.
                   </p>
                   <button
                     type="button"
-                    onClick={() => setMapPickMode("destination")}
+                    onClick={() => { setMapPickMode("destination"); setSheetExpanded(false); }}
                     className="shrink-0 rounded-lg border border-[#E5B84B]/40 bg-[#E5B84B]/10 px-3 py-2 text-[9px] font-bold text-[#F2CF78]"
                   >
                     Marcar no mapa
