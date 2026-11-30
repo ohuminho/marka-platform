@@ -27,7 +27,7 @@ export interface CreateMobilityRideInput {
   riderId: string;
 
   serviceType: string;
-  fareQuoteId?: string;
+  fareQuoteId: string;
 
   currency?: string;
   estimatedFareMinor?: bigint;
@@ -261,7 +261,7 @@ export class MobilityRideService {
         const origin = quote?.origin && typeof quote.origin === "object" && !Array.isArray(quote.origin) ? quote.origin as Prisma.JsonObject : null;
         const destination = quote?.destination && typeof quote.destination === "object" && !Array.isArray(quote.destination) ? quote.destination as Prisma.JsonObject : null;
         const matches = (value: unknown, expected: number) => typeof value === "number" && Math.abs(value - expected) <= 0.0000001;
-        const totalMinor = typeof quote?.totalMinor === "string" && /^\\d+$/.test(quote.totalMinor) ? BigInt(quote.totalMinor) : null;
+        const totalMinor = typeof quote?.totalMinor === "string" && /^\d+$/.test(quote.totalMinor) ? BigInt(quote.totalMinor) : null;
         if (
           !quoteRecord ||
           quoteRecord.scope !== `mobility:fare:quote:${input.organizationId}:${input.riderId}` ||
@@ -272,6 +272,7 @@ export class MobilityRideService {
           !quoteRecord.expiresAt ||
           quoteRecord.expiresAt <= new Date() ||
           !quote ||
+          quote.quoteId !== input.fareQuoteId ||
           quote.organizationId !== input.organizationId ||
           quote.riderId !== input.riderId ||
           quote.serviceType !== input.serviceType ||
