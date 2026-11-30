@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: marka-mobility-municipality-enrichment-priority-v2
+  group: marka-mobility-municipality-enrichment-priority-v3
   cancel-in-progress: false
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --retry-delay 3 \
             --get \
-            --data-urlencode "where=1=1" \
+            --data-urlencode "where=Nome_Prov LIKE 'Luanda%' OR Nome_Prov LIKE 'Icolo%' OR Nome_Prov LIKE 'Benguela%' OR Nome_Prov LIKE 'Huí%' OR Nome_Prov LIKE 'Hui%' OR Nome_Prov LIKE 'Huambo%' OR Nome_Prov LIKE 'Cuanza-Sul%' OR Nome_Prov LIKE 'Cuanza Sul%' OR Nome_Prov LIKE 'Malanje%'" \
             --data-urlencode "outFields=FID,Cod_Prov,Cod_Munic,Nome_Prov,Nome_Munic" \
             --data-urlencode "returnGeometry=true" \
             --data-urlencode "outSR=4326" \
