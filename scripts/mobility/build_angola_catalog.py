@@ -222,9 +222,21 @@ def build_catalog(
             return False
         if source_ref in source_refs or dedupe_key in keys:
             return False
+        aliases: list[str] = []
+        seen_aliases: set[str] = set()
+        for alias in [*(record.get("aliases") or []), record.get("municipality"), record.get("province")]:
+            if not isinstance(alias, str):
+                continue
+            normalized_alias = normalize(alias).strip()
+            if normalized_alias and normalized_alias != normalized_name and normalized_alias not in seen_aliases:
+                aliases.append(normalized_alias)
+                seen_aliases.add(normalized_alias)
+            if len(aliases) >= 20:
+                break
+
         item = {
             "name": name.strip(),
-            "aliases": record.get("aliases", [])[:20],
+            "aliases": aliases,
             "countryCode": "AO",
             "province": record.get("province"),
             "municipality": record.get("municipality"),

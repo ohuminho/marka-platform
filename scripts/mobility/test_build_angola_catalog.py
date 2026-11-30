@@ -99,9 +99,12 @@ assert any(item["sourceRef"] == "osm:node/27564941" for item in records)
 city = next(item for item in records if item["sourceRef"] == "osm:node/123")
 assert city["province"] == "Cunene"
 assert city["municipality"] == "Ombadja"
-assert "Teste City" in city["aliases"]
+assert "teste city" in city["aliases"]
+assert "ombadja" in city["aliases"]
+assert "cunene" in city["aliases"]
 school = next(item for item in records if item["category"] == "SCHOOL")
 assert school["province"] == "Huambo"
+assert "huambo" in school["aliases"]
 pharmacy = next(item for item in records if item["name"] == "Farmácia sem município compatível")
 assert pharmacy["province"] == "Huambo"
 assert pharmacy["municipality"] is None
