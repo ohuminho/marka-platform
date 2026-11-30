@@ -7,6 +7,7 @@ on:
       - ".github/workflows/mobility-catalog-refresh.yml"
       - "scripts/mobility/**"
       - "src/core/geo/angola-boundary.json"
+      - "prisma/data/angola-administrative-units-2025.json"
       - "prisma/data/mobility-landmarks-angola-luanda.json"
   schedule:
     - cron: "23 3 * * 1"
