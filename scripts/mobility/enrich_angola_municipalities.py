@@ -21,6 +21,10 @@ SOURCE_URL = (
     "Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0"
 )
 EXPECTED_MUNICIPALITIES = 326
+PRIORITY_PROVINCES = {
+    "Luanda", "Icolo e Bengo", "Benguela", "Huíla",
+    "Huambo", "Cuanza-Sul", "Malanje",
+}
 
 
 def normalize(value: Any) -> str:
@@ -31,10 +35,12 @@ def normalize(value: Any) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", value.lower())).strip()
 
 
-def legal_municipalities(reference: dict[str, Any]) -> dict[tuple[str, str], tuple[str, str]]:
+def legal_municipalities(reference: dict[str, Any], allowed_provinces: set[str] | None = None) -> dict[tuple[str, str], tuple[str, str]]:
     result: dict[tuple[str, str], tuple[str, str]] = {}
     for province_item in reference.get("provinces", []):
         province = str(province_item.get("name", "")).strip()
+        if allowed_provinces is not None and province not in allowed_provinces:
+            continue
         for municipality in province_item.get("municipalities", []):
             if not isinstance(municipality, str) or not municipality.strip():
                 continue
@@ -111,8 +117,9 @@ def enrich_records(
     municipality_collection: dict[str, Any],
     administrative_reference: dict[str, Any],
     expected_count: int = EXPECTED_MUNICIPALITIES,
+    allowed_provinces: set[str] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    legal_index = legal_municipalities(administrative_reference)
+    legal_index = legal_municipalities(administrative_reference, allowed_provinces)
     tree, polygons = prepare_municipality_polygons(municipality_collection, legal_index, expected_count)
     stats = Counter()
     enriched = []
@@ -177,6 +184,7 @@ def main() -> int:
     parser.add_argument("--municipality-geojson", required=True)
     parser.add_argument("--administrative-units", required=True)
     parser.add_argument("--report", required=True)
+    parser.add_argument("--priority-scope", action="store_true")
     args = parser.parse_args()
 
     catalogue_path = Path(args.catalogue)
@@ -185,13 +193,21 @@ def main() -> int:
     municipality_geojson = json.loads(Path(args.municipality_geojson).read_text(encoding="utf-8"))
     administrative_reference = json.loads(Path(args.administrative_units).read_text(encoding="utf-8"))
 
-    enriched, stats = enrich_records(records, municipality_geojson, administrative_reference)
+    allowed_provinces = PRIORITY_PROVINCES if args.priority_scope else None
+    expected_count = len(legal_municipalities(administrative_reference, allowed_provinces))
+    if not args.priority_scope and expected_count != EXPECTED_MUNICIPALITIES:
+        raise ValueError(f"Legal reference must contain {EXPECTED_MUNICIPALITIES} municipalities; found {expected_count}.")
+    enriched, stats = enrich_records(
+        records, municipality_geojson, administrative_reference,
+        expected_count=expected_count, allowed_provinces=allowed_provinces,
+    )
     report = json.loads(report_path.read_text(encoding="utf-8"))
     report["municipalitySpatialJoin"] = {
         "source": SOURCE_URL,
         "sourceDescription": "Nova DPA municipal polygon layer; source metadata states it is based on the 5 September 2024 Official Gazette.",
         "sourceFeatureCount": len(municipality_geojson.get("features", [])),
-        "legalMunicipalityCount": len(legal_municipalities(administrative_reference)),
+        "legalMunicipalityCount": expected_count,
+        "scopeProvinces": sorted(allowed_provinces) if allowed_provinces else "ALL_21_PROVINCES",
         "assignmentMethod": "WGS84 point-in-polygon; only a single unambiguous covering municipality is accepted.",
         "conflictPolicy": "Existing province or municipality values are never overwritten when they conflict with the polygon result.",
         **stats,
