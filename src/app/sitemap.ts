@@ -1,14 +1,13 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/database/client/prisma";
 
-// Generate at request time: production catalog data is not available during builds.
+// Generate at request time so the sitemap reflects the current public catalog.
 export const dynamic = "force-dynamic";
 
 const baseUrl = "https://markaao.com";
 const MAX_DYNAMIC_URLS = 49_995;
 
-// Reserve capacity for each public entity type so a large product catalog
-// cannot silently exclude every public store and seller profile.
+// Keep room for every public entity type within the sitemap protocol limit.
 const URL_BUDGET = {
   products: 39_995,
   stores: 5_000,
@@ -37,10 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/vender`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${baseUrl}/mobilidade`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${baseUrl}/advertise`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${baseUrl}/legal/privacy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${baseUrl}/legal/mobility-driver`, changeFrequency: "yearly", priority: 0.3 },
   ];
 
-  // Keep core public URLs available even in build/preview environments
-  // that intentionally do not expose production database credentials.
+  // Core public URLs remain available in environments without database access.
   if (!process.env.DATABASE_URL) return routes;
 
   const dynamicRoutes: DynamicUrl[] = [];
@@ -66,12 +66,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
+    // Public store pages remain indexable even before the seller publishes products.
     const stores = await prisma.store.findMany({
       where: {
         status: "ACTIVE",
         isIndividualListing: false,
         vendor: { status: "ACTIVE" },
-        products: { some: { status: "ACTIVE", stock: { gt: 0 } } },
       },
       select: { id: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
@@ -110,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error("[MARKA_SITEMAP_PROFILES_FAILED]", error);
   }
 
-  // Defensive cap: a sitemap must never exceed the protocol's 50,000 URL limit.
+  // Never exceed the sitemap protocol limit of 50,000 URLs.
   routes.push(...dynamicRoutes.slice(0, MAX_DYNAMIC_URLS));
   return routes;
 }
