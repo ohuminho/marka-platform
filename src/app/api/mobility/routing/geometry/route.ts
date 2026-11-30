@@ -1,11 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { AuthConfig } from "@/core/authentication/auth.config";
 import { reserveApiRequests } from "@/core/security/api-rate-limit";
-import { SessionService } from "@/core/auth/sessions/session.service";
+import { authenticateMobilityRequest } from "@/app/api/mobility/_lib/auth";
 import { prisma } from "@/database/client/prisma";
 import { quoteMobilityFare } from "@/services/mobility/pricing/mobility-tariff.service";
 import {
@@ -30,21 +28,9 @@ const coordinatesSchema = z.object({
 
 export async function GET(request: Request) {
   try {
-    const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
-    if (!token) {
-      return NextResponse.json(
-        { message: "Authentication required.", code: "AUTHENTICATION_REQUIRED" },
-        { status: 401 },
-      );
-    }
-
-    const session = await new SessionService().validate(token);
-    if (!session) {
-      return NextResponse.json(
-        { message: "Invalid or expired session.", code: "INVALID_SESSION" },
-        { status: 401 },
-      );
-    }
+    const authentication = await authenticateMobilityRequest(request);
+    if (!authentication.ok) return authentication.response;
+    const session = authentication.session;
 
     const parsed = coordinatesSchema.safeParse(
       Object.fromEntries(new URL(request.url).searchParams.entries()),
@@ -57,14 +43,11 @@ export async function GET(request: Request) {
     }
 
     const organizationId = session.organizationId;
-    if (!organizationId) return NextResponse.json({ message: "Selecione uma organização activa para obter uma cotação.", code: "MOBILITY_ORGANIZATION_REQUIRED" }, { status: 403 });
-
-    const privileged = session.isFounder || ["ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"].includes(session.role);
     const [quota, globalQuota] = await reserveApiRequests([
       {
         scope: "MOBILITY_ROUTE_GEOMETRY",
         actorUserId: session.userId,
-        bypass: privileged,
+        bypass: false,
         windows: [
           { limit: 10, windowMs: 60_000 },
           { limit: 100, windowMs: 24 * 60 * 60 * 1000 },
