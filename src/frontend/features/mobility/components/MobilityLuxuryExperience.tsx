@@ -413,7 +413,6 @@ export default function MobilityLuxuryExperience() {
           originLng: String(current.driver.lon),
           destinationLat: String(current.origin.lat),
           destinationLng: String(current.origin.lon),
-          serviceType: current.serviceType,
         });
         const response = await fetch("/api/mobility/routing/geometry?" + query.toString(), {
           credentials: "include",
