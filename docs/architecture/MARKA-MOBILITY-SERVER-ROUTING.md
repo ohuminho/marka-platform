@@ -1,108 +1,138 @@
-# MARKA Mobility, server-side routing
+# MARKA Mobility — server-side routing and fare policy
 
-## Implemented adapter
+## Product decision
 
-The Mobility backend now has a server-only OSRM adapter at
+MARKA owns its fare model, configuration, customer promises and financial controls. The passenger receives a transparent estimate before requesting a trip. The server remains the sole authority for route measurements and fare calculation.
+
+The pricing model is:
+
+`passenger fare = base fare + distance charge + duration charge + configured fees`
+
+All money is calculated in integer minor units. For AOA, 100 minor units equal 1 Kz. The client must never submit an authoritative fare, distance, duration, discount or peak-period flag.
+
+## Routing implementation
+
+The Mobility backend uses a server-only OSRM adapter at
 `src/services/mobility/pricing/mobility-routing.service.ts`.
 
 - Accepts validated WGS84 origin/destination coordinates.
-- Calls OSRM's driving route endpoint from the server.
-- Provides a lightweight distance/duration estimate and a GeoJSON route geometry endpoint for MapLibre; no turn-by-turn instruction payload is requested.
-- Enforces a bounded timeout and rejects malformed, non-positive, or implausible measurements.
-- Does not trust distance/duration supplied by the browser.
+- Requests driving distance, duration and GeoJSON geometry.
+- Enforces bounded timeouts and rejects malformed or implausible measurements.
+- Does not trust distance or duration supplied by the browser.
 - Uses the public OSRM demo endpoint as a zero-cost pilot fallback when no server URL is configured.
 - Supports an operator-managed OSRM endpoint through `MOBILITY_ROUTING_BASE_URL`.
 
-## Required deployment configuration
+The public demo endpoint has no production SLA and must not receive sustained high-volume commercial traffic. Before scaling, operate a dedicated open-source routing instance and configure `MOBILITY_ROUTING_BASE_URL` in Vercel.
 
-For pilot traffic, the adapter defaults to `https://router.project-osrm.org/` and requires no API key. The public demo is community-operated, has no production SLA and must not receive sustained high-volume commercial traffic. Before scaling, deploy an open-source OSRM instance and set `MOBILITY_ROUTING_BASE_URL` in Vercel to its base URL (not the full `/route/v1/...` path).
+The passenger entry point is `/app/mobility`. It uses MapLibre, OpenFreeMap tiles, OpenStreetMap attribution and Photon destination search. Public geospatial services are suitable for a zero-cost pilot only; preserve attribution and respect fair-use limits.
 
-## Passenger map UI
+## Tariff configuration
 
-The passenger entry point at `/app/mobility` is a full-viewport MapLibre GL JS experience using OpenFreeMap's dark vector style and OpenStreetMap attribution. Destination autocomplete uses Photon global search without an Angola-only filter. The MARKA landmark catalogue is also country-aware: searches can span all countries or optionally filter by a two-letter ISO 3166-1 alpha-2 country code. The map starts at a neutral world view and uses GPS only when the user grants permission. No mapping API key is required. Driver GPS markers are updated from the existing ride polling endpoint and rotate using the recorded GPS heading when available.
+The server reads MARKA-controlled production environment variables. For each service class, the required values are:
 
-The public OpenFreeMap/Photon services are suitable for a zero-cost pilot, not a guaranteed high-volume service. Preserve attribution and observe each service's fair-use policy.
+- `MARKA_MOBILITY_<SERVICE>_BASE_FARE_MINOR`
+- `MARKA_MOBILITY_<SERVICE>_DISTANCE_RATE_MINOR_PER_KM`
+- `MARKA_MOBILITY_<SERVICE>_DURATION_RATE_MINOR_PER_MINUTE`
 
-## International market readiness
+Optional values:
 
-The geospatial layer is global-capable, subject to OpenStreetMap/Photon coverage and each public service's fair-use limits. This does not by itself activate paid mobility operations in every country.
+- `MARKA_MOBILITY_<SERVICE>_BOOKING_FEE_MINOR`
+- `MARKA_MOBILITY_<SERVICE>_MINIMUM_FARE_MINOR`
 
-Before enabling a country for real trips, MARKA must configure and verify:
-- Country and market identity (ISO 3166-1 alpha-2), supported service classes and operating cities.
-- Local currency (ISO 4217), minor-unit precision, country-specific tariffs, commissions, taxes and settlement rules.
-- Local timezone, distance units, number/address formatting and language defaults.
-- Driver identity, driving licence, vehicle registration, insurance, inspection and transport permits required by that jurisdiction.
-- Payment provider availability, payout rails, consumer-protection rules, privacy/data residency and emergency escalation.
-- Routing coverage and service quality for the actual road network, including ferries, borders and restricted roads where relevant.
+The service keys currently supported by the route include TAXI, EXECUTIVE, MOTO_TAXI, VAN, MINIBUS, BUS, COACH, PICKUP, LIGHT_TRUCK, MEDIUM_TRUCK, TIPPER_TRUCK and HEAVY_TRUCK.
 
-Current production domain defaults still include Angola-specific driver onboarding and AOA fare calculation. Until those are replaced by verified per-market configuration and legal review, global search/map support must not be represented as worldwide ride-service activation. Angola remains the initial configured market.
+If any required rate is missing or invalid, the API returns `TARIFF_NOT_CONFIGURED`; it must not invent a fallback fare. Production values are managed in Vercel Project Settings, not in Supabase.
 
-## Tariff and fare estimate
+## Fare calculation rules
 
-The route endpoint now returns server-calculated distance/duration and, when a tariff is configured, a fare estimate. Ride creation independently recalculates the route and fare on the server; the browser's submitted amount is ignored. The server persists the authoritative `estimatedFareMinor` in ride metadata and excludes that server-derived amount from the idempotency request fingerprint so retries do not fail when OSRM measurements vary slightly.
+1. Calculate the base amount once.
+2. Calculate distance charge from server-measured metres, normalized against the configured per-kilometre rate.
+3. Calculate duration charge from server-measured seconds, normalized against the configured per-minute rate.
+4. Add only fees that are explicitly configured and disclosed to the passenger.
+5. Apply the configured minimum fare as a floor.
+6. Keep all monetary arithmetic in `bigint` minor units and round ratios half-up.
+7. Do not introduce automatic demand-based price increases. Peak periods must not silently increase the passenger fare.
+8. Any future waiting, pickup, cancellation or stop fee requires a separately specified rule, customer disclosure, server-side event measurement and tests before activation. Do not infer or silently add such fees.
 
-No fallback rates are invented. Configure all three required values per service class in Vercel Production (amounts are integer AOA minor units; 100 minor units = 1 Kz):
+### Reference calculation
 
-- `MARKA_MOBILITY_TAXI_BASE_FARE_MINOR`, `MARKA_MOBILITY_TAXI_DISTANCE_RATE_MINOR_PER_KM`, `MARKA_MOBILITY_TAXI_DURATION_RATE_MINOR_PER_MINUTE`
-- Repeat the same suffixes for `EXECUTIVE`, `MOTO_TAXI`, `VAN`, `PICKUP`, `MEDIUM_TRUCK`, `TIPPER_TRUCK`, and `HEAVY_TRUCK`.
-- Optional per-class values: `BOOKING_FEE_MINOR` and `MINIMUM_FARE_MINOR`.
+The fare structure observed in a public Luanda tariff schedule used a minimum amount with included initial time/distance, then separate per-kilometre and per-minute charges; it also described a free waiting allowance, possible pickup/cancellation charges, peak-period adjustments and rounding to fixed increments. Its stated validity ended on 15 September 2026, so its amounts are historical and are not a current tariff input.
 
-Until the three required values exist for a category, the interface displays that the tariff is pending and the API refuses ride creation for that category. This is intentional: a real route does not justify inventing a fare.
+The useful product principles are transparency, an included initial allowance where MARKA chooses to configure one, explicit waiting rules, disclosure of exceptional fees and deterministic rounding. MARKA must set its own values from verified local operating costs, driver economics and measured trip data.
 
-This is an estimated fare, not an immutable payment quote. Expiring quote IDs, tariff versioning, peak/surge policy, promotion-budget reservation and payment authorization binding remain separate activation gates. No discount is applied until those controls are integrated.
+For a 5 km / 10 minute illustration using the last tariff values recorded during the previous MARKA audit (taxi: 250 Kz base, 75 Kz/km, 30 Kz/min; moto-táxi: 150 Kz base, 100 Kz/km, 20 Kz/min), the arithmetic is:
 
+| Service | Base | Distance | Duration | Estimated fare |
+| --- | ---: | ---: | ---: | ---: |
+| Taxi | 250 Kz | 375 Kz | 300 Kz | 925 Kz |
+| Moto-táxi | 150 Kz | 500 Kz | 200 Kz | 850 Kz |
 
-## Competitive passenger fare policy
+These are illustrative calculations from previously observed configuration, not a confirmation of current production environment values. Re-read the Vercel Production variables before changing or advertising a fare.
 
-The approved product requirement is a fixed MARKA-funded passenger discount on eligible AOA trips:
+## MARKA-funded passenger promotions
 
-| Service class | Discount | Minor units used by the pricing engine |
-| --- | ---: | ---: |
-| Taxi / light passenger vehicle | 1,000 Kz | 100,000 |
-| Motorcycle taxi | 500 Kz | 50,000 |
+The existing pure promotion evaluator defines the following fixed saving targets:
 
-These values are fixed discounts, not percentages. Eligibility is long-distance OR configured peak period. They are not stacked. The current policy applies only to TAXI and MOTO_TAXI; cargo, vans, buses and roadside assistance need separate commercial schedules.
+| Service | Maximum fixed saving |
+| --- | ---: |
+| Taxi | 1,000 Kz |
+| Moto-táxi | 500 Kz |
 
-The pure promotion evaluator already implements the fixed discounts, checks the minimum payable fare and requires the complete discount to fit within the available MARKA promotion budget. If the budget or minimum-fare condition fails, the quote receives no discount. Do not apply a partial discount or reduce driver earnings.
+Eligibility is long-distance OR a server-resolved peak period in `Africa/Luanda`; the two conditions do not stack. The complete fixed discount must fit the available MARKA budget and must not push the passenger below the configured minimum payable fare. If either safeguard fails, no discount is applied.
 
-Production callers must calculate peak eligibility on the server using the Africa/Luanda timezone and a versioned peak-window configuration. Never trust a browser-supplied peak flag, distance, duration, fare or discount. Long-distance thresholds and peak windows must be configured from observed local trip patterns, not guessed.
+The promotion is a MARKA commercial expense. It must never reduce the driver's agreed earnings:
+- Taxi: 88% driver / 12% MARKA.
+- Moto-táxi: 90% driver / 10% MARKA.
+- Carga: 90% provider / 10% MARKA.
 
-The promotion is a MARKA commercial expense. It must be accounted separately from driver earnings, driver commissions and partner settlement. MARKA must not custody partner funds; partner proceeds continue to settle directly to their beneficiaries through an authorized payment arrangement.
+The evaluator is currently a domain component only. It is not connected to the live quote or ride-creation flow. Do not advertise or activate these savings until the controls below are implemented.
 
-The passenger UI may show the actual saving against the undiscounted MARKA quote (for example, "Poupa 1.000 Kz nesta viagem"). It must not claim MARKA is cheaper than Yango, Heetch or Bolt unless a lawful, timestamped, like-for-like reference price exists for the same route, vehicle class and time.
+## Required controls before promotion activation
 
-## Live activation gates
+- A persistent central promotion budget with atomic reservation, expiry/release and reconciliation.
+- Immutable quote records with unique ID, authenticated passenger, service class, route measurements, tariff/policy versions, complete price breakdown and expiry.
+- Ride creation that consumes the exact quote atomically and rejects expired, altered, reused, cross-user or wrong-service quote IDs.
+- Idempotency across quote creation, budget reservation, ride creation and release.
+- A financial ledger entry for the MARKA-funded discount, separate from driver earnings, platform commission and partner settlement.
+- Verified production migration, concurrency tests, monitoring, hard daily/monthly subsidy caps and an operational kill switch.
+- Peak windows and long-distance thresholds configured from measured Luanda trip data, not guesses.
 
-The promotion evaluator is a domain component; it does not mean that end-to-end live quotations are operational. Keep live fare authorization fail-closed until all gates pass:
+## Immutable quote architecture — target behaviour
 
-- Approved base, per-kilometre and per-minute tariffs for each service class.
-- Minimum fare, booking/waiting fees and surge ceiling.
-- Configured long-distance threshold and peak windows.
-- Funded promotion budget with atomic reservation/consumption to prevent concurrent quotes overspending it.
-- Configured and monitored production routing endpoint.
-- Immutable quote persistence with unique ID, passenger/service binding, tariff and policy versions, expiry and complete amount breakdown.
-- Ride creation and payment authorization bound to the immutable quote; reject expired, altered, cross-user or wrong-service quotes.
-- Production migration verification and end-to-end smoke tests.
+The current geometry endpoint returns a route and a fare estimate. That response is not an immutable commercial quote. Ride creation currently recalculates the route and fare, so the amount can differ from the preview.
 
-Until then, do not invent fare amounts or advertise live discounts as universally available.
+The production-grade flow must be:
 
+1. The client requests a quote for a selected service.
+2. The server authenticates the passenger, resolves the route, loads the active tariff version and evaluates policy.
+3. The server reserves promotional budget atomically only if the quote is eligible and funded.
+4. The server persists a quote snapshot with a short expiry and returns its opaque ID plus the itemized fare.
+5. Ride creation submits that quote ID and an idempotency key; it does not accept a client-calculated amount.
+6. A single database transaction verifies ownership, service, expiry and unused state; creates the ride; consumes the quote and commits the budget reservation.
+7. Expired or abandoned quotes release their reservation through a safe, idempotent expiry process.
+8. Settlement uses the persisted pricing snapshot. The passenger subsidy is accounted for independently of provider earnings.
 
-## Server-side peak-period evaluation
+Do not create a real ride as a smoke test without explicit approval.
 
-A server-only evaluator now resolves current time in the `Africa/Luanda` timezone and matches version-controlled weekday/time windows. It supports overnight windows and uses inclusive start / exclusive end boundaries. Missing configuration means no peak-period discount is eligible.
+## Peak-period policy
 
-Configure `MOBILITY_PEAK_WINDOWS` as server-owned JSON, for example:
+The server-side evaluator in `mobility-peak-period.service.ts` resolves time in `Africa/Luanda`, supports overnight windows and uses inclusive start / exclusive end boundaries. Missing configuration means no peak promotion is eligible.
 
-```json
-[
-  { "dayOfWeek": 1, "start": "07:00", "end": "09:00" },
-  { "dayOfWeek": 1, "start": "16:30", "end": "19:30" },
-  { "dayOfWeek": 2, "start": "07:00", "end": "09:00" }
-]
-```
+`MOBILITY_PEAK_WINDOWS` is server-owned JSON. Never accept a peak flag or local clock from the browser. No production peak windows should be invented; configure them only after analysing local trip demand.
 
-Day numbering is Sunday=0 through Saturday=6. The example is illustrative only; it is not an approved operational schedule. Configure actual periods after analysing local trip demand. The evaluator and its boundary/timezone tests are implemented, but it is not yet wired to a live quote endpoint; do not accept a peak-hour flag from the browser.
+## International readiness
 
-## Competitive price data governance
+Global map search does not mean the service is commercially enabled worldwide. Before activating a country, configure and verify its currency, tariffs, commissions, taxes, timezone, licensing, insurance, driver checks, payment rails, consumer-protection requirements, privacy obligations, emergency procedures and routing quality. Angola remains the initial configured market.
 
-The source permissions and operating procedure are maintained in [MARKA Mobility — competitive pricing sources and operating policy](./MARKA-MOBILITY-COMPETITIVE-PRICING-SOURCES.md). In summary: do not use Uber's price-estimate API for competitor comparisons; do not use Yango's API/widget for competitor comparisons or embed it in MARKA without Yango's explicit written consent; do not use expired public tariff pages as current prices; do not scrape private app/API surfaces. Until lawful, current and like-for-like benchmark data and all quote/budget controls exist, production pricing must remain based on MARKA's own configured tariff and must not claim a guaranteed competitor price gap. The existing discount evaluator and peak-window evaluator are not activated by the current route or ride endpoints.
+## Operational metrics
+
+Review monthly and after material operating-cost changes:
+- contribution margin per completed trip;
+- driver net earnings and acceptance rate;
+- quote-to-book conversion;
+- cancellation and no-driver rates;
+- repeat passenger usage;
+- promotional spend, budget utilization and subsidy per completed trip;
+- routing latency, failures and route-distance outliers.
+
+Never silently reduce provider earnings to preserve a passenger promotion. Keep the fare model predictable, auditable and financially sustainable.
