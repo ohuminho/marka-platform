@@ -737,20 +737,37 @@ export default function MobilityLuxuryExperience() {
 
   return (
     <main className="fixed inset-0 z-40 h-[100dvh] overflow-hidden bg-[#09090B] text-white">
-      <MobilityLiveMap
-        onRouteChange={onRoute}
-        onRouteStatusChange={onRouteStatus}
-        serviceType={serviceType}
-        serviceTypes={serviceTypes}
-        organizationId={organizationId}
-        quoteRefreshKey={quoteRefreshKey}
-        driverPoint={driver}
-        driverRouteGeometry={visibleDriverApproachGeometry}
-        originPoint={origin}
-        destinationPoint={destination}
-        mapPickMode={mapPickMode}
-        onMapPointSelect={handleMapPointSelect}
-      />
+      {/* Layout invariant: the map viewport ends BEFORE the request panel starts.
+          The panel never overlays the interactive map; keep these breakpoints in sync
+          with the panel max-heights and desktop right-side dimensions below. */}
+      <div
+        data-testid="mobility-map-viewport"
+        aria-label="Área interactiva do mapa"
+        className={
+          "absolute inset-x-0 top-0 z-0 transition-[bottom,right] duration-300 " +
+          (mapPickMode
+            ? "bottom-[min(28dvh,240px)] sm:bottom-[calc(min(28dvh,240px)+12px)] "
+            : sheetExpanded
+              ? "bottom-[min(72dvh,680px)] sm:bottom-[calc(min(72dvh,680px)+12px)] "
+              : "bottom-[min(34dvh,320px)] sm:bottom-[calc(min(34dvh,320px)+12px)] ") +
+          "lg:bottom-0 lg:right-[480px]"
+        }
+      >
+        <MobilityLiveMap
+          onRouteChange={onRoute}
+          onRouteStatusChange={onRouteStatus}
+          serviceType={serviceType}
+          serviceTypes={serviceTypes}
+          organizationId={organizationId}
+          quoteRefreshKey={quoteRefreshKey}
+          driverPoint={driver}
+          driverRouteGeometry={visibleDriverApproachGeometry}
+          originPoint={origin}
+          destinationPoint={destination}
+          mapPickMode={mapPickMode}
+          onMapPointSelect={handleMapPointSelect}
+        />
+      </div>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 pt-[max(14px,env(safe-area-inset-top))] sm:px-6">
         <button
@@ -814,6 +831,7 @@ export default function MobilityLuxuryExperience() {
       )}
 
       <form
+        data-testid="mobility-request-panel"
         onSubmit={submit}
         className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (mapPickMode ? "max-h-[min(28dvh,240px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : sheetExpanded ? "max-h-[min(72dvh,680px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(34dvh,320px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
       >
