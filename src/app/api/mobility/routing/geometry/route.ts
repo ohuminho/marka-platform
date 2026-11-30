@@ -111,9 +111,9 @@ export async function GET(request: Request) {
       },
     );
 
-    const fareEntries = await Promise.all(validatedServiceTypes.data.map(async (type) => {
+    const quoteRecords = validatedServiceTypes.data.flatMap((type) => {
       const calculated = quoteMobilityFare(type, route.distanceMeters, route.durationSeconds);
-      if (!calculated) return [type, null] as const;
+      if (!calculated) return [];
       const quoteId = "mobility-fare-quote:" + randomUUID();
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
       const snapshot = {
@@ -124,23 +124,31 @@ export async function GET(request: Request) {
         destination: { latitude: parsed.data.destinationLat, longitude: parsed.data.destinationLng },
         policyVersion: 1,
       };
-      const scope = quoteScope;
-      const requestHash = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
-      await prisma.idempotencyRecord.create({
-        data: {
-          key: quoteId, scope, userId: session.userId, requestHash,
-          status: "COMPLETED", responseStatus: 200, responseBody: snapshot,
-          resourceType: "MOBILITY_FARE_QUOTE", expiresAt,
-        },
+      return [{
+        type, calculated, quoteId, expiresAt, snapshot,
+        requestHash: createHash("sha256").update(JSON.stringify(snapshot)).digest("hex"),
+      }];
+    });
+    if (quoteRecords.length) {
+      await prisma.idempotencyRecord.createMany({
+        data: quoteRecords.map(({ quoteId, expiresAt, snapshot, requestHash }) => ({
+          key: quoteId,
+          scope: quoteScope,
+          userId: session.userId,
+          requestHash,
+          status: "COMPLETED",
+          responseStatus: 200,
+          responseBody: snapshot,
+          resourceType: "MOBILITY_FARE_QUOTE",
+          expiresAt,
+        })),
       });
-      return [type, { ...calculated, quoteId, expiresAt: expiresAt.toISOString() }] as const;
-    }));
-    const quoteScope = `mobility:fare:quote:${organizationId}:${session.userId}`;
-    await prisma.idempotencyRecord.deleteMany({ where: { scope: quoteScope, expiresAt: { lt: new Date() } } });
-
-    const fares = Object.fromEntries(fareEntries);
+    }
+    const fares = Object.fromEntries(quoteRecords.map(({ type, calculated, quoteId, expiresAt }) => [
+      type,
+      { ...calculated, quoteId, expiresAt: expiresAt.toISOString() },
+    ]));
     const fare = parsed.data.serviceType ? fares[parsed.data.serviceType] ?? null : null;
-
     return NextResponse.json(
       {
         route,
