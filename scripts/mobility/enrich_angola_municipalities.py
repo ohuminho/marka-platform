@@ -13,7 +13,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from shapely import make_valid
 from shapely.geometry import Point, shape
+from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 SOURCE_URL = (
@@ -64,6 +66,7 @@ def prepare_municipality_polygons(
     pairs = set()
     unmatched = []
     invalid = []
+    repaired_geometry_count = 0
     for feature in collection.get("features", []):
         props = feature.get("properties") or {}
         source_province = props.get("Nome_Prov")
@@ -89,9 +92,23 @@ def prepare_municipality_polygons(
         except Exception as error:
             invalid.append((source_province, source_municipality, str(error)))
             continue
-        if geometry.is_empty or geometry.geom_type not in ("Polygon", "MultiPolygon") or not geometry.is_valid:
-            invalid.append((source_province, source_municipality, "empty, invalid or non-polygon geometry"))
+        if geometry.is_empty or geometry.geom_type not in ("Polygon", "MultiPolygon"):
+            invalid.append((source_province, source_municipality, f"empty or non-polygon geometry ({geometry.geom_type})"))
             continue
+        if not geometry.is_valid:
+            repaired = make_valid(geometry)
+            if repaired.geom_type == "GeometryCollection":
+                polygon_parts = [
+                    part for part in repaired.geoms
+                    if part.geom_type in ("Polygon", "MultiPolygon") and not part.is_empty
+                ]
+                if polygon_parts:
+                    repaired = unary_union(polygon_parts)
+            if repaired.geom_type not in ("Polygon", "MultiPolygon") or repaired.is_empty or not repaired.is_valid:
+                invalid.append((source_province, source_municipality, f"geometry repair failed ({repaired.geom_type})"))
+                continue
+            geometry = repaired
+            repaired_geometry_count += 1
         min_x, min_y, max_x, max_y = geometry.bounds
         if min_x < -180 or max_x > 180 or min_y < -90 or max_y > 90:
             raise ValueError(
@@ -115,7 +132,7 @@ def prepare_municipality_polygons(
         raise ValueError(f"Legal reference must contain {expected_count} municipalities; found {len(legal_index)}.")
 
     geometries = [item[0] for item in polygons]
-    return STRtree(geometries), polygons
+    return STRtree(geometries), polygons, repaired_geometry_count
 
 
 def enrich_records(
@@ -127,7 +144,7 @@ def enrich_records(
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     legal_index = legal_municipalities(administrative_reference, allowed_provinces)
     allowed_province_keys = {normalize(name) for name in allowed_provinces} if allowed_provinces else None
-    tree, polygons = prepare_municipality_polygons(
+    tree, polygons, repaired_geometry_count = prepare_municipality_polygons(
         municipality_collection, legal_index, expected_count, allowed_province_keys
     )
     stats = Counter()
@@ -184,6 +201,7 @@ def enrich_records(
             stats["assigned"] += 1
         enriched.append(record)
 
+    stats["repaired_source_geometries"] = repaired_geometry_count
     return enriched, dict(stats)
 
 
