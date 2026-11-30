@@ -160,6 +160,30 @@ export class MobilityFinancialOrchestratorService {
         input.rideId,
       );
 
+    const rideMetadata = ride.metadata && typeof ride.metadata === "object" && !Array.isArray(ride.metadata)
+      ? ride.metadata as Record<string, unknown>
+      : null;
+    const pricingSnapshot = rideMetadata?.pricingSnapshot && typeof rideMetadata.pricingSnapshot === "object" && !Array.isArray(rideMetadata.pricingSnapshot)
+      ? rideMetadata.pricingSnapshot as Record<string, unknown>
+      : null;
+    const lockedFareValue = rideMetadata?.estimatedFareMinor;
+    if (
+      !pricingSnapshot ||
+      pricingSnapshot.source !== "MARKA_SERVER_TARIFF" ||
+      pricingSnapshot.version !== 1 ||
+      pricingSnapshot.serviceType !== ride.serviceType ||
+      pricingSnapshot.currency !== ride.currency ||
+      typeof pricingSnapshot.quoteId !== "string" ||
+      typeof lockedFareValue !== "string" ||
+      !/^[0-9]+$/.test(lockedFareValue) ||
+      pricingSnapshot.totalMinor !== lockedFareValue
+    ) {
+      throw new Error("MOBILITY_FINAL_FARE_SNAPSHOT_INVALID: the ride has no valid immutable MARKA fare.");
+    }
+    if (input.finalFareMinor !== BigInt(lockedFareValue)) {
+      throw new Error("MOBILITY_FINAL_FARE_IMMUTABLE: the final fare must equal the passenger-confirmed quote.");
+    }
+
     if (
       ride.status !==
       MobilityRideStatus.TRIP_COMPLETED
@@ -475,6 +499,8 @@ export class MobilityFinancialOrchestratorService {
     driverId: string | null;
     status: MobilityRideStatus;
     currency: string;
+    serviceType: string;
+    metadata: unknown;
   }> {
     const ride =
       await prisma.mobilityRide.findFirst({
@@ -490,6 +516,8 @@ export class MobilityFinancialOrchestratorService {
           driverId: true,
           status: true,
           currency: true,
+          serviceType: true,
+          metadata: true,
         },
       });
 

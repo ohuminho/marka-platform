@@ -9,8 +9,8 @@ export type MobilityRoute = {
   distanceMeters: number;
   durationSeconds: number;
   geometry: { type: "LineString"; coordinates: [number, number][] };
-  fare?: { currency: string; totalMinor: string; totalAOA: number } | null;
-  fares?: Record<string, { currency: string; totalMinor: string; totalAOA: number } | null>;
+  fare?: { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string } | null;
+  fares?: Record<string, { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string } | null>;
   fareStatus?: string;
 };
 
@@ -23,6 +23,8 @@ type Props = {
   onRouteStatusChange?: (status: MobilityRouteStatus) => void;
   serviceType?: string;
   serviceTypes?: string;
+  organizationId?: string;
+  quoteRefreshKey?: number;
   driverPoint?: { lat: number; lon: number; bearing?: number | null } | null;
   driverRouteGeometry?: MobilityRoute["geometry"] | null;
   originPoint?: MobilityMapPoint | null;
@@ -151,6 +153,8 @@ export default function MobilityLiveMap({
   onRouteStatusChange,
   serviceType = "TAXI",
   serviceTypes = serviceType,
+  organizationId,
+  quoteRefreshKey = 0,
   driverPoint = null,
   driverRouteGeometry = null,
   originPoint = null,
@@ -345,15 +349,16 @@ export default function MobilityLiveMap({
       const response = await fetch("/api/mobility/routing/geometry?" + query.toString(), {
         credentials: "include",
         cache: "no-store",
+        headers: organizationId ? { "X-Organization-Id": organizationId } : undefined,
         // Route calculation includes session validation, provider routing and server-side fare lookup.
         // A 2.5s client cutoff was aborting valid requests on slower mobile networks.
         signal: AbortSignal.timeout(8000),
       });
       const data = await response.json() as {
         route?: MobilityRoute;
-        fare?: { currency: string; totalMinor: string; totalAOA: number } | null;
+        fare?: { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string } | null;
         fareStatus?: string;
-        fares?: Record<string, { currency: string; totalMinor: string; totalAOA: number } | null>;
+        fares?: Record<string, { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string } | null>;
         message?: string;
       };
       if (!response.ok || !data.route) throw new Error(data.message || "Rota indisponível.");
@@ -404,7 +409,7 @@ export default function MobilityLiveMap({
     } finally {
       if (id === requestRef.current) setBusy(false);
     }
-  }, [onRouteChange, onRouteStatusChange, serviceType, serviceTypes]);
+  }, [onRouteChange, onRouteStatusChange, organizationId, serviceType, serviceTypes]);
 
   useEffect(() => {
     // Invalidate stale geometry immediately when either selected point changes.
@@ -439,6 +444,7 @@ export default function MobilityLiveMap({
     destinationPoint?.lon,
     destinationPoint?.label,
     calculateRoute,
+    quoteRefreshKey,
     onRouteChange,
     onRouteStatusChange,
   ]);

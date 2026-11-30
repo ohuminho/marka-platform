@@ -27,6 +27,7 @@ export interface CreateMobilityRideInput {
   riderId: string;
 
   serviceType: string;
+  fareQuoteId: string;
 
   currency?: string;
   estimatedFareMinor?: bigint;
@@ -250,6 +251,52 @@ export class MobilityRideService {
           FOR UPDATE
         `;
 
+        if (!input.fareQuoteId) throw new MobilityDomainError("A valid MARKA fare quote is required.", "MOBILITY_FARE_QUOTE_REQUIRED");
+        await tx.$queryRaw`
+          SELECT "id" FROM "IdempotencyRecord" WHERE "key" = ${input.fareQuoteId} FOR UPDATE
+        `;
+        const quoteRecord = await tx.idempotencyRecord.findUnique({ where: { key: input.fareQuoteId } });
+        const rawQuote = quoteRecord?.responseBody;
+        const quote = rawQuote && typeof rawQuote === "object" && !Array.isArray(rawQuote) ? rawQuote as Prisma.JsonObject : null;
+        const origin = quote?.origin && typeof quote.origin === "object" && !Array.isArray(quote.origin) ? quote.origin as Prisma.JsonObject : null;
+        const destination = quote?.destination && typeof quote.destination === "object" && !Array.isArray(quote.destination) ? quote.destination as Prisma.JsonObject : null;
+        const matches = (value: unknown, expected: number) => typeof value === "number" && Math.abs(value - expected) <= 0.0000001;
+        const totalMinor = typeof quote?.totalMinor === "string" && /^\d+$/.test(quote.totalMinor) ? BigInt(quote.totalMinor) : null;
+        if (
+          !quoteRecord ||
+          quoteRecord.scope !== `mobility:fare:quote:${input.organizationId}:${input.riderId}` ||
+          quoteRecord.userId !== input.riderId ||
+          quoteRecord.status !== "COMPLETED" ||
+          quoteRecord.resourceType !== "MOBILITY_FARE_QUOTE" ||
+          quoteRecord.resourceId !== null ||
+          !quoteRecord.expiresAt ||
+          quoteRecord.expiresAt <= new Date() ||
+          !quote ||
+          quote.quoteId !== input.fareQuoteId ||
+          quote.organizationId !== input.organizationId ||
+          quote.riderId !== input.riderId ||
+          quote.serviceType !== input.serviceType ||
+          quote.currency !== (input.currency ?? "AOA") ||
+          !totalMinor ||
+          !origin || !destination ||
+          !matches(origin.latitude, input.pickupLatitude) ||
+          !matches(origin.longitude, input.pickupLongitude) ||
+          !matches(destination.latitude, input.dropoffLatitude) ||
+          !matches(destination.longitude, input.dropoffLongitude)
+        ) throw new MobilityDomainError("A cotação expirou, já foi utilizada ou não corresponde a este pedido. Calcule novamente o preço.", "MOBILITY_FARE_QUOTE_INVALID");
+
+        const fareSnapshot = {
+          source: "MARKA_SERVER_TARIFF",
+          version: Number(quote.policyVersion ?? 1),
+          quoteId: input.fareQuoteId,
+          currency: String(quote.currency),
+          serviceType: String(quote.serviceType),
+          distanceMeters: Number(quote.distanceMeters),
+          durationSeconds: Number(quote.durationSeconds),
+          totalMinor: totalMinor.toString(),
+          confirmedAt: new Date().toISOString(),
+        };
+
         const activeRide = await tx.mobilityRide.findFirst({
           where: {
             organizationId: input.organizationId,
@@ -292,7 +339,7 @@ export class MobilityRideService {
             dropoffLongitude: input.dropoffLongitude,
             dropoffAddress: input.dropoffAddress,
             requestedAt: new Date(),
-            metadata: withEstimatedFare(input.metadata, input.estimatedFareMinor),
+            metadata: withEstimatedFare({ ...(input.metadata && typeof input.metadata === "object" && !Array.isArray(input.metadata) ? input.metadata as Prisma.InputJsonObject : {}), pricingSnapshot: fareSnapshot }, totalMinor),
             stops: input.stops?.length
               ? {
                   create: input.stops.map((stop) => ({
@@ -310,6 +357,10 @@ export class MobilityRideService {
           },
         });
 
+        await tx.idempotencyRecord.update({
+          where: { key: input.fareQuoteId! },
+          data: { resourceType: "MOBILITY_FARE_QUOTE_CONSUMED", resourceId: created.id },
+        });
         await tx.idempotencyRecord.update({
           where: { key },
           data: {

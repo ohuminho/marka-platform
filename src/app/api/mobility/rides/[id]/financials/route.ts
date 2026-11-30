@@ -289,25 +289,34 @@ export async function POST(
     );
   }
 
-  const finalFareMinor =
-    parseBigInt(
-      body.finalFareMinor,
-    );
-
+  const metadata = isRecord(ride.metadata) ? ride.metadata : {};
+  const pricingSnapshot = isRecord(metadata.pricingSnapshot) ? metadata.pricingSnapshot : null;
+  const lockedFareValue = metadata.estimatedFareMinor;
+  const lockedFareMinor = parseBigInt(lockedFareValue);
   if (
-    finalFareMinor ===
-    null
+    !pricingSnapshot ||
+    pricingSnapshot.source !== "MARKA_SERVER_TARIFF" ||
+    pricingSnapshot.version !== 1 ||
+    pricingSnapshot.serviceType !== ride.serviceType ||
+    pricingSnapshot.currency !== ride.currency ||
+    typeof pricingSnapshot.quoteId !== "string" ||
+    typeof lockedFareValue !== "string" ||
+    pricingSnapshot.totalMinor !== lockedFareValue ||
+    lockedFareMinor === null
   ) {
     return NextResponse.json(
-      {
-        message:
-          "finalFareMinor must be a valid non-negative integer.",
-        code:
-          "INVALID_FINAL_FARE",
-      },
-      { status: 400 },
+      { message: "A viagem não contém uma tarifa final MARKA válida. A liquidação foi bloqueada.", code: "MOBILITY_FINAL_FARE_SNAPSHOT_INVALID" },
+      { status: 409 },
     );
   }
+  const submittedFinalFare = parseBigInt(body.finalFareMinor);
+  if (submittedFinalFare === null || submittedFinalFare !== lockedFareMinor) {
+    return NextResponse.json(
+      { message: "O valor final não pode ser alterado. Deve corresponder exactamente à tarifa confirmada pelo passageiro.", code: "MOBILITY_FINAL_FARE_IMMUTABLE" },
+      { status: 409 },
+    );
+  }
+  const finalFareMinor = lockedFareMinor;
 
   const paymentIdempotencyKey =
     typeof body.paymentIdempotencyKey ===

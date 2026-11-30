@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/frontend/providers/auth/AuthProvider";
-import MobilityLiveMap from "@/frontend/features/mobility/components/MobilityLiveMap";
+import MobilityLiveMap, { type MobilityRoute } from "@/frontend/features/mobility/components/MobilityLiveMap";
 import MarkaVehicleIllustration from "@/frontend/features/mobility/components/MarkaVehicleIllustration";
 
 type MapPoint = { lat: number; lon: number; label: string };
+type FareQuote = NonNullable<MobilityRoute["fare"]>;
 type RideResult = {
   ride?: { id: string; reference?: string | null; status?: string; serviceType?: string };
   orchestration?: { currentStep?: string | null; status?: string | null; recoveryRequired?: boolean };
@@ -40,6 +41,7 @@ export default function MobilityExperience() {
   const organizationId = activeOrganization?.id;
   const [origin, setOrigin] = useState<MapPoint | null>(null);
   const [destination, setDestination] = useState<MapPoint | null>(null);
+  const [fareQuote, setFareQuote] = useState<FareQuote | null>(null);
   const [serviceType, setServiceType] = useState<string>("TAXI");
   const [serviceGroup, setServiceGroup] = useState<"PASSENGER" | "GROUP">("PASSENGER");
   const [passengerCount, setPassengerCount] = useState(1);
@@ -64,9 +66,14 @@ export default function MobilityExperience() {
   const onPointsChange = (points: { origin: MapPoint | null; destination: MapPoint | null }) => {
     setOrigin(points.origin);
     setDestination(points.destination);
+    setFareQuote(null);
     setError(null);
     setRideResult(null);
   };
+
+  const onRouteChange = useCallback((route: MobilityRoute | null) => {
+    setFareQuote(route?.fares?.[serviceType] ?? route?.fare ?? null);
+  }, [serviceType]);
 
   async function submitRide(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,6 +86,10 @@ export default function MobilityExperience() {
       setError("Defina a partida por GPS e selecione um destino no mapa.");
       return;
     }
+    if (!fareQuote) {
+      setError("Aguarde o cálculo da rota e a confirmação do preço final antes de pedir a viagem.");
+      return;
+    }
     if (origin.lat === destination.lat && origin.lon === destination.lon) {
       setError("A partida e o destino não podem ser o mesmo ponto.");
       return;
@@ -87,6 +98,7 @@ export default function MobilityExperience() {
     setCreating(true);
     const requestPayload = {
       serviceType,
+      quoteId: fareQuote.quoteId,
       passengerCount: serviceType === "MOTO_TAXI" ? 1 : passengerCount,
       currency: "AOA",
       pickupLatitude: origin.lat,
@@ -173,7 +185,7 @@ export default function MobilityExperience() {
             </div>
           </div>
           <div className="px-3 pb-4 sm:px-5 sm:pb-6">
-            <MobilityLiveMap onPointsChange={onPointsChange} />
+            <MobilityLiveMap onPointsChange={onPointsChange} onRouteChange={onRouteChange} serviceType={serviceType} serviceTypes={serviceType} organizationId={organizationId} />
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="min-w-0 rounded-2xl border border-white/[.08] bg-white/[.025] px-3.5 py-3">
                 <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#80C8A0] shadow-[0_0_12px_rgba(128,200,160,.5)]"/><p className="text-[9px] font-bold uppercase tracking-[.16em] text-white/40">Ponto de partida</p></div>
@@ -226,6 +238,7 @@ export default function MobilityExperience() {
             })}
           </div>
           <p className="mt-3 text-[10px] leading-4 text-white/40">{selectedService.description}</p>
+          <div className="mt-3 flex items-center justify-between rounded-xl border border-[#E9BD58]/20 bg-[#E9BD58]/[.045] px-3.5 py-3"><span className="text-[10px] font-semibold uppercase tracking-[.12em] text-white/55">Preço final da viagem</span><strong className="text-sm text-[#F2CD70]">{fareQuote ? fareQuote.totalAOA.toLocaleString("pt-AO") + " Kz" : "A calcular rota"}</strong></div>
 
           <div className="mt-5 space-y-4 border-t border-white/[.08] pt-5">
             {["TAXI", "EXECUTIVE"].includes(serviceType) && (

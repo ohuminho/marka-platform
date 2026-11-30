@@ -41,8 +41,8 @@ type Ride = {
   vehicle?: { make?: string | null; model?: string | null; plateNumber?: string | null; registrationNumber?: string | null } | null;
   metadata?: { estimatedFareMinor?: string | null } | null;
 };
-type RideResponse = { ride?: Ride | null; orchestration?: { currentStep?: string | null; recoveryRequired?: boolean } | null; recoveryRequired?: boolean; pricing?: { finalFareMinor?: string; promotionApplied?: boolean; promotionDiscountMinor?: string } | null; message?: string };
-type Quote = { currency: string; totalMinor: string; totalAOA: number };
+type RideResponse = { ride?: Ride | null; orchestration?: { currentStep?: string | null; recoveryRequired?: boolean } | null; recoveryRequired?: boolean; pricing?: { finalFareMinor?: string; promotionApplied?: boolean; promotionDiscountMinor?: string } | null; message?: string; code?: string };
+type Quote = { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string };
 type Place = { label: string; lat: number; lon: number };
 
 async function searchPlacesInAngola(value: string, signal: AbortSignal): Promise<Place[]> {
@@ -145,6 +145,7 @@ export default function MobilityLuxuryExperience() {
   const [route, setRoute] = useState<MobilityRoute | null>(null);
   const [routeStatus, setRouteStatus] = useState<MobilityRouteStatus>({ state: "idle", message: "Defina a partida e o destino." });
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteRefreshKey, setQuoteRefreshKey] = useState(0);
   const [fareStatus, setFareStatus] = useState("NO_ROUTE");
   const [fareByService, setFareByService] = useState<Record<string, Quote | null>>({});
   const [passengers, setPassengers] = useState<number | "">("");
@@ -412,11 +413,11 @@ export default function MobilityLuxuryExperience() {
           originLng: String(current.driver.lon),
           destinationLat: String(current.origin.lat),
           destinationLng: String(current.origin.lon),
-          serviceType: current.serviceType,
         });
         const response = await fetch("/api/mobility/routing/geometry?" + query.toString(), {
           credentials: "include",
           cache: "no-store",
+          headers: organizationId ? { "X-Organization-Id": organizationId } : undefined,
         });
         if (!response.ok) return;
         const data = await response.json() as { route?: { durationSeconds?: number; geometry?: MobilityRoute["geometry"] } };
@@ -623,6 +624,7 @@ export default function MobilityLuxuryExperience() {
     setCreating(true);
     const payload = {
       serviceType,
+      quoteId: quote.quoteId,
       paymentMethod,
       ...(serviceType !== "MOTO_TAXI" && passengers !== "" ? { passengerCount: passengers } : {}),
       currency: "AOA",
@@ -664,6 +666,7 @@ export default function MobilityLuxuryExperience() {
       });
       const data = await response.json() as RideResponse;
       if (!response.ok || !data.ride) {
+        if (data.code === "MOBILITY_FARE_QUOTE_INVALID" || data.code === "MOBILITY_FARE_QUOTE_REQUIRED") setQuoteRefreshKey((value) => value + 1);
         const message = response.status === 409 && data.message
           ? data.message
           : data.message || "Não foi possível registar o pedido. A mesma tentativa pode ser repetida sem criar uma viagem duplicada.";
@@ -738,6 +741,8 @@ export default function MobilityLuxuryExperience() {
         onRouteStatusChange={onRouteStatus}
         serviceType={serviceType}
         serviceTypes={serviceTypes}
+        organizationId={organizationId}
+        quoteRefreshKey={quoteRefreshKey}
         driverPoint={driver}
         driverRouteGeometry={visibleDriverApproachGeometry}
         originPoint={origin}
@@ -1149,7 +1154,7 @@ export default function MobilityLuxuryExperience() {
                   : "A aguardar rota OSRM"}</p>
               </div>
               <div className="text-right">
-                <p className="text-[8px] uppercase tracking-[.16em] text-white/35">Preço estimado</p>
+                <p className="text-[8px] uppercase tracking-[.16em] text-white/35">Preço final</p>
                 <p className="mt-1 text-sm font-bold text-[#E5B84B]">{quote ? fmt(quote.totalAOA) : fareStatus === "TARIFF_NOT_CONFIGURED" ? "Tarifa pendente" : "—"}</p>
               </div>
             </div>
