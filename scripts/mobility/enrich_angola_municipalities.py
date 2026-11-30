@@ -211,26 +211,34 @@ def enrich_records(
         province_conflict = bool(existing_province) and normalize(existing_province) != normalize(spatial_province)
         municipality_conflict = bool(existing_municipality) and normalize(existing_municipality) != normalize(spatial_municipality)
 
+        aliases = list(record.get("aliases") or [])
         if province_conflict or municipality_conflict:
-            stats["administrative_conflicts"] += 1
+            stats["administrative_conflicts_corrected"] += 1
             if len(conflict_examples) < 50:
                 conflict_examples.append({
                     "name": record.get("name"),
                     "sourceRef": record.get("sourceRef"),
-                    "existingProvince": existing_province or None,
-                    "polygonProvince": spatial_province,
-                    "existingMunicipality": existing_municipality or None,
-                    "polygonMunicipality": spatial_municipality,
+                    "previousProvince": existing_province or None,
+                    "currentProvince": spatial_province,
+                    "previousMunicipality": existing_municipality or None,
+                    "currentMunicipality": spatial_municipality,
                 })
-            enriched.append(record)
-            continue
-
-        if existing_municipality:
+            for old_value in (existing_municipality, existing_province):
+                normalized_old = normalize(old_value)
+                if normalized_old and normalized_old not in aliases:
+                    aliases.append(normalized_old)
+            record["province"] = spatial_province
+            record["municipality"] = spatial_municipality
+            for alias in (spatial_municipality, spatial_province):
+                normalized_alias = normalize(alias)
+                if normalized_alias and normalized_alias not in aliases:
+                    aliases.append(normalized_alias)
+            record["aliases"] = aliases[:20]
+        elif existing_municipality:
             stats["already_assigned"] += 1
         else:
             record["province"] = spatial_province
             record["municipality"] = spatial_municipality
-            aliases = list(record.get("aliases") or [])
             for alias in (spatial_municipality, spatial_province):
                 normalized_alias = normalize(alias)
                 if normalized_alias and normalized_alias not in aliases:
@@ -277,7 +285,7 @@ def main() -> int:
         "legalMunicipalityCount": expected_count,
         "scopeProvinces": sorted(allowed_provinces) if allowed_provinces else "ALL_21_PROVINCES",
         "assignmentMethod": "WGS84 point-in-polygon; only a single unambiguous covering municipality is accepted.",
-        "conflictPolicy": "Existing province or municipality values are never overwritten when they conflict with the polygon result.",
+        "conflictPolicy": "A unique current-DPA polygon match is authoritative; previous OSM province/municipality tags are retained as normalized aliases and the correction is recorded in the audit.",
         **stats,
     }
     report["recordsWithMunicipality"] = sum(1 for item in enriched if item.get("municipality"))
@@ -292,7 +300,7 @@ def main() -> int:
         province_counts["withMunicipality" if item.get("municipality") else "withoutMunicipality"] += 1
     report["municipalityCoverageByProvince"] = dict(sorted(coverage.items()))
     report.setdefault("limitations", []).append(
-        "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point and the result does not conflict with existing administrative tags."
+        "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search."
     )
 
     catalogue_path.write_text(json.dumps(enriched, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
