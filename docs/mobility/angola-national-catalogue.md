@@ -8,7 +8,7 @@ Included OSM features:
 - Settlements: city, town, village, hamlet, isolated dwelling, suburb, neighbourhood and quarter
 - Health: hospital, clinic, doctors and pharmacy
 - Public services: school, university, college, police, fire station and post office
-- Transport: bus station, airport and railway station
+- Transport: bus station, aerodrome and railway station
 - Daily destinations: bank, ATM, market, fuel station, restaurant, cafe, shopping centre, supermarket and hotel/attraction
 
 ## Geographic quality controls
@@ -16,16 +16,17 @@ Included OSM features:
 - Each feature is converted to a point or polygon representative point.
 - Each point must be covered by the Angola country polygon in `src/core/geo/angola-boundary.json`, including Cabinda.
 - Features outside Angola and non-point-like geometries are excluded.
-- Province is populated only when an explicit OSM `addr:province` tag matches one of the current 21 province names.
-- Municipality is populated only when an explicit `addr:municipality` is present together with a recognised province.
-- No province or municipality is inferred from the old 18-province administrative boundary data.
-- Missing administrative fields remain null rather than being guessed.
+- Province is assigned from a recognised explicit OSM `addr:province` value when safe under the current 21-province structure; otherwise the builder uses current OSM admin-level-4 province polygons.
+- For the provinces created or materially changed by the 2025 division, spatial assignment is enabled only when both sides of the relevant split are present. Incomplete Luanda/Icolo e Bengo, Moxico/Moxico Leste or Cuando/Cubango boundary pairs are not guessed.
+- Municipality is populated only when an explicit OSM municipality/city/in-area tag matches the legal municipality reference for the already-recognised province.
+- The builder does not currently perform municipality polygon point-in-polygon assignment. Missing municipality values remain null rather than being guessed.
+- Province and municipality names are normalised against the legal reference in `prisma/data/angola-administrative-units-2025.json`; unmatched values remain null.
 
-The 21 province names follow the Government of Angola's current administrative list. The country has 326 municipalities and 378 communes under Law 14/24 and the territorial coding law 8/25. The OSM extract does not itself guarantee complete or current administrative tags. Municipality names are normalized against the legal list; unmatched values remain null.
+The current legal structure is 21 provinces, 326 municipalities and 378 communes under Law 14/24 and Law 8/25. The OSM extract does not guarantee complete or current administrative tags or boundaries.
 
 ## Candidate catalogue, not automatic production import
 
-The generated file `prisma/data/mobility-landmarks-angola-national.json` is a candidate catalogue. The workflow also exports administrative boundary relations so province assignment can be tested against the current 21-province structure. The workflow:
+The generated file `prisma/data/mobility-landmarks-angola-national.json` is a candidate catalogue. The workflow exports administrative boundary relations for province assignment and validation. The workflow:
 1. downloads the extract and its source timestamp (maximum accepted age: 30 days);
 2. filters and validates features;
 3. keeps the manually curated Luanda seed;
@@ -48,7 +49,9 @@ It does **not** write to the production database. This is intentional: OSM objec
 
 ## Administrative reference
 
-The current official structure is 21 provinces, 326 municipalities and 378 communes. The government lists the 21 provinces. Law 8/25 publishes the national territorial unit coding annex. Older open datasets describing 18 provinces and 161 municipalities are not used as the current administrative reference.
+The current official structure is 21 provinces, 326 municipalities and 378 communes. The Government of Angola's legal nomenclature is kept in `prisma/data/angola-administrative-units-2025.json`. Older open datasets describing 18 provinces and 161 municipalities are not used as the current administrative reference.
+
+A public ArcGIS FeatureServer describing the new municipal divisions has been identified for further evaluation. It is not yet used by the builder: feature count, complete municipality-name matching, boundary quality, provenance and reuse/licensing conditions must be verified before it can be adopted as a spatial source.
 
 ## Operational limits
 
