@@ -124,7 +124,7 @@ export async function GET(request: Request) {
         destination: { latitude: parsed.data.destinationLat, longitude: parsed.data.destinationLng },
         policyVersion: 1,
       };
-      const scope = `mobility:fare:quote:${organizationId}:${session.userId}`;
+      const scope = quoteScope;
       const requestHash = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
       await prisma.idempotencyRecord.create({
         data: {
@@ -135,6 +135,9 @@ export async function GET(request: Request) {
       });
       return [type, { ...calculated, quoteId, expiresAt: expiresAt.toISOString() }] as const;
     }));
+    const quoteScope = `mobility:fare:quote:${organizationId}:${session.userId}`;
+    await prisma.idempotencyRecord.deleteMany({ where: { scope: quoteScope, expiresAt: { lt: new Date() } } });
+
     const fares = Object.fromEntries(fareEntries);
     const fare = parsed.data.serviceType ? fares[parsed.data.serviceType] ?? null : null;
 
