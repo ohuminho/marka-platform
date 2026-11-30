@@ -43,18 +43,31 @@ jobs:
       - name: Install geometry dependency
         run: python -m pip install --disable-pip-version-check "shapely==2.1.2"
 
-      - name: Download current Angola OSM extract and replication state
+      - name: Download Angola OSM extract with pinned mirror fallback
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --retry-delay 2 \
+          if ! curl --fail --location --connect-timeout 20 --max-time 600 --retry 2 --retry-delay 3 \
             https://download.geofabrik.de/africa/angola-latest.osm.pbf \
-            --output /tmp/angola-latest.osm.pbf
-          curl --fail --location --retry 3 --retry-delay 2 \
-            https://download.geofabrik.de/africa/angola-updates/state.txt \
-            --output /tmp/angola-state.txt
-          grep -E '^timestamp=' /tmp/angola-state.txt
+            --output /tmp/angola-latest.osm.pbf; then
+            echo "Geofabrik is temporarily unreachable; using the pinned ODbL mirror snapshot."
+            curl --fail --location --connect-timeout 30 --max-time 600 --retry 2 --retry-delay 3 \
+              https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/resolve/9424ac4df21cc9c14566d1f0ab3a92d17699cf33/angola-latest.osm.pbf \
+              --output /tmp/angola-latest.osm.pbf
+            echo "5c37f9d2d27f6d4f3967c3446dc29e090e69d26fe7dd97cead462969803dcf97  /tmp/angola-latest.osm.pbf" | sha256sum --check -
+          fi
+          test "$(stat -c%s /tmp/angola-latest.osm.pbf)" -gt 20000000
+          snapshot="$(osmium fileinfo -g header.option.osmosis_replication_timestamp /tmp/angola-latest.osm.pbf 2>/dev/null || true)"
+          if [[ -z "$snapshot" ]]; then
+            curl --fail --location --connect-timeout 20 --max-time 60 --retry 2 --retry-delay 2 \
+              https://download.geofabrik.de/africa/angola-updates/state.txt \
+              --output /tmp/angola-state.txt
+            snapshot="$(sed -n 's/^timestamp=//p' /tmp/angola-state.txt | head -n1)"
+          fi
+          test -n "$snapshot"
+          printf 'timestamp=%s\n' "$snapshot" > /tmp/angola-state.txt
           echo "OSM_PBF_BYTES=$(stat -c%s /tmp/angola-latest.osm.pbf)" >> "$GITHUB_ENV"
+          echo "OSM snapshot: $snapshot"
 
       - name: Extract named places and useful mobility POIs
         shell: bash
