@@ -46,12 +46,12 @@ export async function GET(request: Request) {
       );
     }
 
-    const organizationId = session.organizationId;
+    const privileged = session.isFounder || ["ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"].includes(session.role);
     const [quota, globalQuota] = await reserveApiRequests([
       {
         scope: "MOBILITY_ROUTE_GEOMETRY",
         actorUserId: session.userId,
-        bypass: false,
+        bypass: privileged,
         windows: [
           { limit: 10, windowMs: 60_000 },
           { limit: 100, windowMs: 24 * 60 * 60 * 1000 },
