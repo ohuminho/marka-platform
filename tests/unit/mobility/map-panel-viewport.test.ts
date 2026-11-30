@@ -30,8 +30,8 @@ async function main(): Promise<void> {
   assert.match(source, /setSheetMinimized\(false\);\s*setSheetExpanded\(false\);\s*setRoute\(null\)/);
 
   // Manual minimization must leave only the compact panel handle/header visible.
-  assert.match(source, /sheetMinimized \? "bottom-\[104px\] sm:bottom-\[116px\]/);
-  assert.match(source, /sheetMinimized \? "max-h-\[104px\] overflow-hidden/);
+  assert.match(source, /sheetMinimized \? "bottom-\[68px\] sm:bottom-\[80px\]/);
+  assert.match(source, /sheetMinimized \? "max-h-\[68px\] overflow-hidden/);
   assert.match(source, /setSheetMinimized\(true\)/);
   assert.match(source, /Restaurar painel de pedido/);
 
