@@ -23,9 +23,9 @@ async function main(): Promise<void> {
   }
 
   // Manual minimization must leave only the compact panel handle/header visible.
-  assert.match(source, /sheetMinimized \\? "bottom-\\[104px\\] sm:bottom-\\[116px\\]/);
-  assert.match(source, /sheetMinimized \\? "max-h-\\[104px\\] overflow-hidden/);
-  assert.match(source, /setSheetMinimized\\(true\\)/);
+  assert.match(source, /sheetMinimized \? "bottom-\[104px\] sm:bottom-\[116px\]/);
+  assert.match(source, /sheetMinimized \? "max-h-\[104px\] overflow-hidden/);
+  assert.match(source, /setSheetMinimized\(true\)/);
   assert.match(source, /Restaurar painel de pedido/);
 
   // The map is rendered inside the reserved viewport, not as a full-screen
