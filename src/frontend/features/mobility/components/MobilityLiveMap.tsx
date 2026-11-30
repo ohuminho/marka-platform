@@ -206,7 +206,8 @@ export default function MobilityLiveMap({
         center: [13.23, -8.83],
         zoom: 11,
         attributionControl: {},
-        cooperativeGestures: true,
+        // One-finger pan and tap selection must work on ordinary phones.
+        cooperativeGestures: false,
         pitchWithRotate: false,
         dragRotate: false,
         maxPitch: 0,
