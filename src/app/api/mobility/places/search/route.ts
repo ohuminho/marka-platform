@@ -59,6 +59,15 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  let catalogPlaces: Array<{
+    id: string;
+    label: string;
+    lat: number;
+    lon: number;
+    category: string;
+    source: string;
+  }> = [];
+
   try {
     const pattern = `%${query}%`;
     const places = await prisma.$queryRaw<Array<{
@@ -86,24 +95,85 @@ export async function GET(request: NextRequest) {
       LIMIT 8
     `;
 
-    return NextResponse.json({
-      places: places.map((place) => ({
-        id: place.id,
-        label: [place.name, place.municipality, place.province]
-          .filter(Boolean)
-          .join(", "),
-        lat: place.latitude,
-        lon: place.longitude,
-        category: place.category,
-        source: "MARKA_CATALOG",
-      })),
-    }, {
-      headers: {
-        "Cache-Control": "private, max-age=30, stale-while-revalidate=120",
-      },
-    });
+    catalogPlaces = places.map((place) => ({
+      id: place.id,
+      label: [place.name, place.municipality, place.province].filter(Boolean).join(", "),
+      lat: place.latitude,
+      lon: place.longitude,
+      category: place.category,
+      source: "MARKA_CATALOG",
+    }));
   } catch {
-    // During migration rollout, the client can continue with Photon fallback.
-    return NextResponse.json({ places: [], catalogUnavailable: true }, { status: 200 });
+    // The public geocoder remains available if the optional landmark catalogue is not migrated.
   }
+
+  let geocodedPlaces: Array<{
+    label: string;
+    lat: number;
+    lon: number;
+    category: string;
+    source: string;
+  }> = [];
+
+  if (countryCode === "AO" && catalogPlaces.length < 8) {
+    try {
+      const url = new URL("https://photon.komoot.io/api/");
+      url.searchParams.set("q", rawQuery + ", Angola");
+      url.searchParams.set("limit", "8");
+      url.searchParams.set("lang", "pt");
+      const response = await fetch(url, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(3500),
+      });
+      if (response.ok) {
+        const data = await response.json() as {
+          features?: Array<{
+            geometry?: { coordinates?: [number, number] };
+            properties?: Record<string, unknown>;
+          }>;
+        };
+        geocodedPlaces = (data.features ?? []).flatMap((feature) => {
+          const coordinates = feature.geometry?.coordinates;
+          const properties = feature.properties ?? {};
+          if (!coordinates || !Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) return [];
+          const [lon, lat] = coordinates;
+          // Keep results geographically inside Angola, including records without a country property.
+          if (lat < -18.1 || lat > -4.3 || lon < 11.4 || lon > 24.1) return [];
+          const country = typeof properties.country === "string" ? properties.country : "";
+          if (country && !/angola/i.test(country)) return [];
+          const label = [
+            properties.name,
+            properties.street,
+            properties.district,
+            properties.city,
+            properties.county,
+            properties.state,
+            country || "Angola",
+          ]
+            .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+            .filter((part, index, all) => all.indexOf(part) === index)
+            .join(", ");
+          return label ? [{ label, lat, lon, category: "GEOCODED_PLACE", source: "PHOTON" }] : [];
+        });
+      }
+    } catch {
+      // Return verified catalogue results even when the external geocoder is unavailable.
+    }
+  }
+
+  const seen = new Set(catalogPlaces.map((place) => place.label.toLocaleLowerCase("pt-PT")));
+  const mergedPlaces = [
+    ...catalogPlaces,
+    ...geocodedPlaces.filter((place) => !seen.has(place.label.toLocaleLowerCase("pt-PT"))),
+  ].slice(0, 8);
+
+  return NextResponse.json({
+    places: mergedPlaces,
+    catalogUnavailable: catalogPlaces.length === 0,
+  }, {
+    headers: {
+      "Cache-Control": "private, max-age=30, stale-while-revalidate=120",
+    },
+  });
 }
