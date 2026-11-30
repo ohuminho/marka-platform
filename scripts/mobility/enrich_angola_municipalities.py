@@ -299,6 +299,19 @@ def main() -> int:
         province_counts["total"] += 1
         province_counts["withMunicipality" if item.get("municipality") else "withoutMunicipality"] += 1
     report["municipalityCoverageByProvince"] = dict(sorted(coverage.items()))
+    unresolved_priority = [
+        {
+            "name": item.get("name"),
+            "sourceRef": item.get("sourceRef"),
+            "province": item.get("province"),
+            "latitude": item.get("latitude"),
+            "longitude": item.get("longitude"),
+        }
+        for item in enriched
+        if allowed_provinces and item.get("province") in allowed_provinces and not item.get("municipality")
+    ]
+    report["unresolvedPriorityMunicipalityCount"] = len(unresolved_priority)
+    report["unresolvedPriorityMunicipalityExamples"] = unresolved_priority[:100]
     report.setdefault("limitations", []).append(
         "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search."
     )
