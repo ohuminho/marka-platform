@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from build_angola_catalog import build_catalog
+from build_angola_catalog import build_catalog, canonical_province
 
 boundary = {
     "type": "Polygon",
@@ -41,6 +41,14 @@ features = {
             "properties": {
                 "@type": "way", "@id": 125, "amenity": "school",
                 "name:pt": "Escola Exemplo",
+            },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [13.18, -8.81]},
+            "properties": {
+                "@type": "node", "@id": 129, "amenity": "pharmacy",
+                "name": "Farmácia sem município compatível", "addr:municipality": "Ombadja",
             },
         },
         {
@@ -86,7 +94,7 @@ admin_features = {"type": "FeatureCollection", "features": [{
     "properties": {"boundary": "administrative", "admin_level": "4", "name": "Huambo"},
 }]}
 records, report = build_catalog(features, boundary, curated, "2026-11-30T00:00:00Z", admin_features, administrative_units)
-assert len(records) == 4, records
+assert len(records) == 5, records
 assert any(item["sourceRef"] == "osm:node/27564941" for item in records)
 city = next(item for item in records if item["sourceRef"] == "osm:node/123")
 assert city["province"] == "Cunene"
@@ -94,10 +102,14 @@ assert city["municipality"] == "Ombadja"
 assert "Teste City" in city["aliases"]
 school = next(item for item in records if item["category"] == "SCHOOL")
 assert school["province"] == "Huambo"
+pharmacy = next(item for item in records if item["name"] == "Farmácia sem município compatível")
+assert pharmacy["province"] == "Huambo"
+assert pharmacy["municipality"] is None
+assert canonical_province("Icolo-Bengo") == "Icolo e Bengo"
 assert any(item["category"] == "SCHOOL" for item in records)
 assert report["rejectedOutsideAngola"] == 1
 assert report["rejectedUnusableGeometryOrMetadata"] == 1
-assert report["finalRecordCount"] == 4
+assert report["finalRecordCount"] == 5
 assert sum(1 for item in records if item["name"] in ("1.º de Maio", "1 de Maio")) == 1
 assert len(PROVINCE_NAMES := [
     "Cabinda", "Zaire", "Uíge", "Bengo", "Luanda", "Icolo e Bengo",

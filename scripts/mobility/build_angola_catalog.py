@@ -95,7 +95,8 @@ def canonical_province(value: Any) -> str | None:
     if not isinstance(value, str):
         return None
     candidate = re.sub(r"^provincia\s+(de\s+)?", "", value.strip(), flags=re.I)
-    return PROVINCES.get(re.sub(r"\s+", " ", normalize(candidate)).strip())
+    normalized = re.sub(r"\s+", " ", normalize(candidate)).strip()
+    return PROVINCES.get(normalized) or ("Icolo e Bengo" if normalized == "icolo bengo" else None)
 
 
 def build_municipality_index(administrative_units: dict[str, Any]):
@@ -295,7 +296,7 @@ def build_catalog(
             municipality_match = canonical_municipality(tags.get("addr:city"), province, municipality_index)
         if municipality_match is None and province:
             municipality_match = canonical_municipality(tags.get("is_in:county"), province, municipality_index)
-        if municipality_match is None and isinstance(municipality_value, str):
+        if municipality_match is None and province is None and isinstance(municipality_value, str):
             municipality_match = canonical_municipality(municipality_value, None, municipality_index)
         if municipality_match:
             province, municipality = municipality_match
