@@ -60,7 +60,7 @@ jobs:
             --catalogue prisma/data/mobility-landmarks-angola-national.json \
             --municipality-geojson /tmp/angola-municipalities.geojson \
             --administrative-units prisma/data/angola-administrative-units-2025.json \
-            --report prisma/data/mobility-landmarks-angola-national.report.json \\
+            --report prisma/data/mobility-landmarks-angola-national.report.json \
             --priority-scope
 
       - name: Test municipal spatial join
