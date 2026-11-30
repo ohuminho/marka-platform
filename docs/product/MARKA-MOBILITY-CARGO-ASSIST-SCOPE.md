@@ -77,7 +77,7 @@ Prestadores registam tipo de reboque, capacidade máxima, veículos que consegue
 
 ## 6. Elegibilidade e segurança sem burocracia excessiva
 
-Adotar onboarding digital simples, inspirado nas práticas públicas de operadores presentes em Angola: identidade, carta, documentos do veículo, fotografia e autorização quando o veículo pertence a terceiro. A Heetch Angola publica expressamente a exigência de procuração/declaração quando o titular é outra pessoa; a Yango documenta critérios de elegibilidade do veículo e foi noticiada a cooperação com o CISP para verificação de identidade documental, carta, registo criminal e documentos do veículo.
+Adotar onboarding digital simples, com controlos proporcionais ao risco e às exigências legais: identidade, carta, documentos do veículo, fotografia e autorização quando o veículo pertence a terceiro. A MARKA define os seus próprios critérios de elegibilidade e validação documental, mantendo evidência da revisão e da base legal aplicável.
 
 A MARKA deve:
 - Permitir veículo próprio ou atribuído/autorizado.
