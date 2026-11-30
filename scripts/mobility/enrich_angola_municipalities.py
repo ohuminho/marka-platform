@@ -278,6 +278,14 @@ def main() -> int:
         expected_count=expected_count, allowed_provinces=allowed_provinces,
     )
     report = json.loads(report_path.read_text(encoding="utf-8"))
+    previous_spatial_join = report.get("municipalitySpatialJoin")
+    if previous_spatial_join and "municipalitySpatialJoinInitialRun" not in report:
+        report["municipalitySpatialJoinInitialRun"] = previous_spatial_join
+    pre_dedupe_count = report.get("finalRecordCount")
+    if pre_dedupe_count is not None and pre_dedupe_count != len(enriched):
+        report["preMunicipalityDedupeRecordCount"] = pre_dedupe_count
+    report["finalRecordCount"] = len(enriched)
+    report["recordsByCategory"] = dict(sorted(Counter(item.get("category") or "PLACE" for item in enriched).items()))
     report["municipalitySpatialJoin"] = {
         "source": SOURCE_URL,
         "sourceDescription": "Nova DPA municipal polygon layer; source metadata states it is based on the 5 September 2024 Official Gazette.",
