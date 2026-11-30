@@ -7,9 +7,6 @@ import {
 } from "@/app/api/mobility/_lib/auth";
 
 import { mobilityLifecycleService } from "@/services/mobility/orchestration/mobility-lifecycle.service";
-import { mobilityRoutingService } from "@/services/mobility/pricing/mobility-routing.service";
-import { quoteMobilityFare } from "@/services/mobility/pricing/mobility-tariff.service";
-
 import type { MobilitySafetyMode } from "@/services/mobility/orchestration/mobility-lifecycle.types";
 
 import {
@@ -40,6 +37,8 @@ export async function POST(
       "string"
         ? body.serviceType.trim()
         : "";
+
+    const fareQuoteId = typeof body?.quoteId === "string" ? body.quoteId.trim() : "";
 
     const currency =
       typeof body?.currency ===
@@ -94,6 +93,8 @@ export async function POST(
         },
       );
     }
+
+    if (!fareQuoteId || fareQuoteId.length > 255) return NextResponse.json({ message: "A cotação final expirou ou não foi fornecida. Calcule novamente a rota.", code: "MOBILITY_FARE_QUOTE_REQUIRED" }, { status: 409 });
 
     if (!idempotencyKey) {
       return NextResponse.json(
@@ -163,15 +164,6 @@ export async function POST(
       );
     }
 
-    const routeEstimate = await mobilityRoutingService.estimate(
-      { latitude: Number(body?.pickupLatitude), longitude: Number(body?.pickupLongitude) },
-      { latitude: Number(body?.dropoffLatitude), longitude: Number(body?.dropoffLongitude) },
-    );
-    const fare = quoteMobilityFare(serviceType, routeEstimate.distanceMeters, routeEstimate.durationSeconds);
-    if (!fare) {
-      return NextResponse.json({ message: "A tabela tarifária desta categoria ainda não está configurada.", code: "MOBILITY_TARIFF_NOT_CONFIGURED" }, { status: 409 });
-    }
-
     const { ride } =
       await mobilityRideService.createIdempotent({
         organizationId:
@@ -183,9 +175,9 @@ export async function POST(
             .userId,
 
         serviceType,
+        fareQuoteId,
 
         currency,
-        estimatedFareMinor: BigInt(fare.totalMinor),
 
         pickupLatitude:
           Number(
@@ -234,17 +226,6 @@ export async function POST(
                 ))
               : {}
           ),
-          // Immutable server-generated quote details are kept with the ride so
-          // payment initialization never trusts a fare supplied by the client.
-          pricingSnapshot: {
-            source: "MARKA_SERVER_TARIFF",
-            version: 1,
-            currency: fare.currency,
-            serviceType,
-            distanceMeters: fare.distanceMeters,
-            durationSeconds: fare.durationSeconds,
-            totalMinor: fare.totalMinor,
-          },
           safetyMode,
           passengerCount,
           paymentMethod,
