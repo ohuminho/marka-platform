@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: marka-mobility-angola-catalogue
+  group: marka-mobility-angola-catalogue-v2
   cancel-in-progress: false
 
 permissions:
