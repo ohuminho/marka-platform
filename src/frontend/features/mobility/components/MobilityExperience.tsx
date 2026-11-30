@@ -173,7 +173,7 @@ export default function MobilityExperience() {
             </div>
           </div>
           <div className="px-3 pb-4 sm:px-5 sm:pb-6">
-            <MobilityLiveMap onPointsChange={onPointsChange} />
+            <MobilityLiveMap onPointsChange={onPointsChange} organizationId={organizationId} />
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="min-w-0 rounded-2xl border border-white/[.08] bg-white/[.025] px-3.5 py-3">
                 <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#80C8A0] shadow-[0_0_12px_rgba(128,200,160,.5)]"/><p className="text-[9px] font-bold uppercase tracking-[.16em] text-white/40">Ponto de partida</p></div>
