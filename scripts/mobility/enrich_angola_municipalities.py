@@ -72,7 +72,7 @@ def prepare_municipality_polygons(
         if allowed_province_keys is not None and province_key not in allowed_province_keys:
             continue
         # ArcGIS appends locality/commune qualifiers in parentheses to some municipality names.
-        source_municipality_base = re.sub(r"\\s*\\([^)]*\\)\\s*$", "", str(source_municipality or "")).strip()
+        source_municipality_base = re.sub(r"\s*\([^)]*\)\s*$", "", str(source_municipality or "")).strip()
         key = (province_key, normalize(source_municipality_base))
         canonical = legal_index.get(key)
         if not canonical:
