@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Spatially enrich MARKA Angola candidate landmarks with current municipality polygons."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import unicodedata
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from shapely.geometry import Point, shape
+from shapely.strtree import STRtree
+
+SOURCE_URL = (
+    "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/"
+    "Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0"
+)
+EXPECTED_MUNICIPALITIES = 326
+
+
+def normalize(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    value = unicodedata.normalize("NFD", value)
+    value = "".join(ch for ch in value if unicodedata.category(ch) != "Mn")
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", value.lower())).strip()
+
+
+def legal_municipalities(reference: dict[str, Any]) -> dict[tuple[str, str], tuple[str, str]]:
+    result: dict[tuple[str, str], tuple[str, str]] = {}
+    for province_item in reference.get("provinces", []):
+        province = str(province_item.get("name", "")).strip()
+        for municipality in province_item.get("municipalities", []):
+            if not isinstance(municipality, str) or not municipality.strip():
+                continue
+            key = (normalize(province), normalize(municipality))
+            if key in result:
+                raise ValueError(f"Duplicate municipality in legal reference: {province} / {municipality}")
+            result[key] = (province, municipality.strip())
+    return result
+
+
+def prepare_municipality_polygons(
+    collection: dict[str, Any],
+    legal_index: dict[tuple[str, str], tuple[str, str]],
+    expected_count: int = EXPECTED_MUNICIPALITIES,
+):
+    if collection.get("type") != "FeatureCollection":
+        raise ValueError("Municipality boundary source is not a GeoJSON FeatureCollection.")
+
+    polygons = []
+    pairs = set()
+    unmatched = []
+    invalid = []
+    for feature in collection.get("features", []):
+        props = feature.get("properties") or {}
+        source_province = props.get("Nome_Prov")
+        source_municipality = props.get("Nome_Munic")
+        key = (normalize(source_province), normalize(source_municipality))
+        canonical = legal_index.get(key)
+        if not canonical:
+            unmatched.append((source_province, source_municipality))
+            continue
+        if key in pairs:
+            raise ValueError(f"Duplicate polygon for municipality: {source_province} / {source_municipality}")
+        geometry_data = feature.get("geometry")
+        if not geometry_data:
+            invalid.append((source_province, source_municipality, "missing geometry"))
+            continue
+        try:
+            geometry = shape(geometry_data)
+        except Exception as error:
+            invalid.append((source_province, source_municipality, str(error)))
+            continue
+        if geometry.is_empty or geometry.geom_type not in ("Polygon", "MultiPolygon") or not geometry.is_valid:
+            invalid.append((source_province, source_municipality, "empty, invalid or non-polygon geometry"))
+            continue
+        pairs.add(key)
+        polygons.append((geometry, canonical[0], canonical[1]))
+
+    if unmatched:
+        sample = "; ".join(f"{p}/{m}" for p, m in unmatched[:8])
+        raise ValueError(f"{len(unmatched)} municipality features do not match the legal reference: {sample}")
+    if invalid:
+        sample = "; ".join(f"{p}/{m}: {reason}" for p, m, reason in invalid[:5])
+        raise ValueError(f"{len(invalid)} municipality polygons are invalid: {sample}")
+    if len(polygons) != expected_count or len(pairs) != expected_count:
+        raise ValueError(
+            f"Expected exactly {expected_count} unique valid municipality polygons; "
+            f"received {len(polygons)} features / {len(pairs)} unique legal municipalities."
+        )
+    if len(legal_index) != expected_count:
+        raise ValueError(f"Legal reference must contain {expected_count} municipalities; found {len(legal_index)}.")
+
+    geometries = [item[0] for item in polygons]
+    return STRtree(geometries), polygons
+
+
+def enrich_records(
+    records: list[dict[str, Any]],
+    municipality_collection: dict[str, Any],
+    administrative_reference: dict[str, Any],
+    expected_count: int = EXPECTED_MUNICIPALITIES,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    legal_index = legal_municipalities(administrative_reference)
+    tree, polygons = prepare_municipality_polygons(municipality_collection, legal_index, expected_count)
+    stats = Counter()
+    enriched = []
+
+    for original in records:
+        record = dict(original)
+        try:
+            point = Point(float(record["longitude"]), float(record["latitude"]))
+        except (KeyError, TypeError, ValueError):
+            stats["invalid_coordinates"] += 1
+            enriched.append(record)
+            continue
+
+        candidate_indices = tree.query(point)
+        matches = []
+        for index in candidate_indices:
+            geometry, province, municipality = polygons[int(index)]
+            if geometry.covers(point):
+                matches.append((province, municipality))
+        matches = sorted(set(matches))
+
+        if not matches:
+            stats["outside_municipal_polygons"] += 1
+            enriched.append(record)
+            continue
+        if len(matches) != 1:
+            stats["ambiguous_boundary_points"] += 1
+            enriched.append(record)
+            continue
+
+        spatial_province, spatial_municipality = matches[0]
+        existing_province = str(record.get("province") or "").strip()
+        existing_municipality = str(record.get("municipality") or "").strip()
+        province_conflict = bool(existing_province) and normalize(existing_province) != normalize(spatial_province)
+        municipality_conflict = bool(existing_municipality) and normalize(existing_municipality) != normalize(spatial_municipality)
+
+        if province_conflict or municipality_conflict:
+            stats["administrative_conflicts"] += 1
+            enriched.append(record)
+            continue
+
+        if existing_municipality:
+            stats["already_assigned"] += 1
+        else:
+            record["province"] = spatial_province
+            record["municipality"] = spatial_municipality
+            aliases = list(record.get("aliases") or [])
+            for alias in (spatial_municipality, spatial_province):
+                normalized_alias = normalize(alias)
+                if normalized_alias and normalized_alias not in aliases:
+                    aliases.append(normalized_alias)
+            record["aliases"] = aliases[:20]
+            stats["assigned"] += 1
+        enriched.append(record)
+
+    return enriched, dict(stats)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--catalogue", required=True)
+    parser.add_argument("--municipality-geojson", required=True)
+    parser.add_argument("--administrative-units", required=True)
+    parser.add_argument("--report", required=True)
+    args = parser.parse_args()
+
+    catalogue_path = Path(args.catalogue)
+    report_path = Path(args.report)
+    records = json.loads(catalogue_path.read_text(encoding="utf-8"))
+    municipality_geojson = json.loads(Path(args.municipality_geojson).read_text(encoding="utf-8"))
+    administrative_reference = json.loads(Path(args.administrative_units).read_text(encoding="utf-8"))
+
+    enriched, stats = enrich_records(records, municipality_geojson, administrative_reference)
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["municipalitySpatialJoin"] = {
+        "source": SOURCE_URL,
+        "sourceDescription": "Nova DPA municipal polygon layer; source metadata states it is based on the 5 September 2024 Official Gazette.",
+        "sourceFeatureCount": len(municipality_geojson.get("features", [])),
+        "legalMunicipalityCount": len(legal_municipalities(administrative_reference)),
+        "assignmentMethod": "WGS84 point-in-polygon; only a single unambiguous covering municipality is accepted.",
+        "conflictPolicy": "Existing province or municipality values are never overwritten when they conflict with the polygon result.",
+        **stats,
+    }
+    report["recordsWithMunicipality"] = sum(1 for item in enriched if item.get("municipality"))
+    report["recordsWithoutMunicipality"] = len(enriched) - report["recordsWithMunicipality"]
+    report["recordsWithoutProvince"] = sum(1 for item in enriched if not item.get("province"))
+    report["recordsByProvince"] = dict(sorted(Counter(item.get("province") or "UNASSIGNED" for item in enriched).items()))
+    report.setdefault("limitations", []).append(
+        "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point and the result does not conflict with existing administrative tags."
+    )
+
+    catalogue_path.write_text(json.dumps(enriched, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"records": len(enriched), "municipalitySpatialJoin": report["municipalitySpatialJoin"],
+                      "recordsWithMunicipality": report["recordsWithMunicipality"],
+                      "recordsWithoutMunicipality": report["recordsWithoutMunicipality"]}, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
