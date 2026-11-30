@@ -9,8 +9,8 @@ export type MobilityRoute = {
   distanceMeters: number;
   durationSeconds: number;
   geometry: { type: "LineString"; coordinates: [number, number][] };
-  fare?: { currency: string; totalMinor: string; totalAOA: number } | null;
-  fares?: Record<string, { currency: string; totalMinor: string; totalAOA: number } | null>;
+  fare?: { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string } | null;
+  fares?: Record<string, { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string } | null>;
   fareStatus?: string;
 };
 
@@ -351,9 +351,9 @@ export default function MobilityLiveMap({
       });
       const data = await response.json() as {
         route?: MobilityRoute;
-        fare?: { currency: string; totalMinor: string; totalAOA: number } | null;
+        fare?: { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string } | null;
         fareStatus?: string;
-        fares?: Record<string, { currency: string; totalMinor: string; totalAOA: number } | null>;
+        fares?: Record<string, { currency: string; totalMinor: string; totalAOA: number; quoteId: string; expiresAt?: string } | null>;
         message?: string;
       };
       if (!response.ok || !data.route) throw new Error(data.message || "Rota indisponível.");
