@@ -1,0 +1,462 @@
+{
+  "source": "Nomenclatura territorial da Lei n.º 14/24 e Lei n.º 8/25; contagens cruzadas com o Quadro 9 do Relatório Definitivo do RGPH 2024 (INE).",
+  "totals": {
+    "provinces": 21,
+    "municipalities": 326,
+    "communes": 378
+  },
+  "provinces": [
+    {
+      "name": "Cabinda",
+      "municipalityCount": 10,
+      "municipalities": [
+        "Cabinda",
+        "Cacongo",
+        "Buco Zau",
+        "Belize",
+        "Miconje",
+        "Massabi",
+        "Necuto",
+        "Tando Zinze",
+        "Liambo",
+        "Ngoio"
+      ]
+    },
+    {
+      "name": "Zaire",
+      "municipalityCount": 11,
+      "municipalities": [
+        "Soyo",
+        "Mbanza Kongo",
+        "Nzeto",
+        "Tomboco",
+        "Cuimba",
+        "Nóqui",
+        "Luvo",
+        "Lufico",
+        "Quêlo",
+        "Serra de Canda",
+        "Quindeje"
+      ]
+    },
+    {
+      "name": "Uíge",
+      "municipalityCount": 23,
+      "municipalities": [
+        "Dange Quitexe",
+        "Bungo",
+        "Ambuíla",
+        "Negage",
+        "Puri",
+        "Maquela do Zombo",
+        "Damba",
+        "Sanza Pombo",
+        "Bembe",
+        "Milunga",
+        "Songo",
+        "Quimbele",
+        "Cangola",
+        "Uíge",
+        "Mucaba",
+        "Nova Esperança",
+        "Sacandica",
+        "Nsosso",
+        "Lucunga",
+        "Quipedro",
+        "Massau",
+        "Vista Alegre",
+        "Alto Zaza"
+      ]
+    },
+    {
+      "name": "Bengo",
+      "municipalityCount": 12,
+      "municipalities": [
+        "Dande",
+        "Quibaxe",
+        "Muxaluando",
+        "Bula Atumba",
+        "Ambriz",
+        "Pango Aluquém",
+        "Barra do Dande",
+        "Piri",
+        "Quicunzo",
+        "Nambuangongo",
+        "Úcua",
+        "Panguila"
+      ]
+    },
+    {
+      "name": "Luanda",
+      "municipalityCount": 16,
+      "municipalities": [
+        "Ingombota",
+        "Cacuaco",
+        "Cazenga",
+        "Viana",
+        "Belas",
+        "Kilamba Kiaxi",
+        "Talatona",
+        "Mussulo",
+        "Sambizanga",
+        "Rangel",
+        "Maianga",
+        "Samba",
+        "Camama",
+        "Mulenvos",
+        "Kilamba",
+        "Hoji ya Henda"
+      ]
+    },
+    {
+      "name": "Icolo e Bengo",
+      "municipalityCount": 7,
+      "municipalities": [
+        "Catete",
+        "Quiçama",
+        "Calumbo",
+        "Cabiri",
+        "Cabo Ledo",
+        "Bom Jesus",
+        "Sequele"
+      ]
+    },
+    {
+      "name": "Cuanza-Norte",
+      "municipalityCount": 17,
+      "municipalities": [
+        "Cazengo",
+        "Golungo Alto",
+        "Cambambe",
+        "Samba Cajú",
+        "Ambaca",
+        "Lucala",
+        "Banga",
+        "Bolongongo",
+        "Quiculungo",
+        "Ngonguembo",
+        "Massangano",
+        "Cêrca",
+        "Tango",
+        "Terreiro",
+        "Aldeia Nova",
+        "Caculo Cabaça",
+        "Luinga"
+      ]
+    },
+    {
+      "name": "Cuanza-Sul",
+      "municipalityCount": 24,
+      "municipalities": [
+        "Sumbe",
+        "Calulo",
+        "Gabela",
+        "Cassongue",
+        "Porto Amboím",
+        "Quibala",
+        "Seles",
+        "Waku Kungo",
+        "Mussende",
+        "Quilenda",
+        "Ebo",
+        "Conda",
+        "Quirimbo",
+        "Munenga",
+        "Quissongo",
+        "Gungo",
+        "Sanga",
+        "Gangula",
+        "Pambangala",
+        "Condé",
+        "Amboiva",
+        "Lonhe",
+        "Quenha",
+        "Boa Entrada"
+      ]
+    },
+    {
+      "name": "Malanje",
+      "municipalityCount": 27,
+      "municipalities": [
+        "Calandula",
+        "Malanje",
+        "Cacuso",
+        "Massango",
+        "Marimba",
+        "Quela",
+        "Quirima",
+        "Cangandala",
+        "Cahombo",
+        "Kunda dya Baze",
+        "Cambundi Catembo",
+        "Caculama",
+        "Kiwaba Nzoji",
+        "Luquembo",
+        "Cateco Cangola",
+        "Mbanji ya Ngola",
+        "Cuale",
+        "Pungu a Ndongo",
+        "Ngola Luiji",
+        "Quihuhu",
+        "Xandel",
+        "Cambo Suinginge",
+        "Milando",
+        "Quitapa",
+        "Capunda",
+        "Muquixe",
+        "Quêssua"
+      ]
+    },
+    {
+      "name": "Lunda-Norte",
+      "municipalityCount": 19,
+      "municipalities": [
+        "Cuilo",
+        "Dundo",
+        "Lubalo",
+        "Capenda Camulemba",
+        "Cuango",
+        "Lucapa",
+        "Cambulo",
+        "Xá Muteba",
+        "Caungula",
+        "Lóvua",
+        "Chitato",
+        "Xá Cassau",
+        "Camaxilo",
+        "Luangue",
+        "Luremo",
+        "Canzar",
+        "Cassanje Calucala",
+        "Mussungue",
+        "Cafunfo"
+      ]
+    },
+    {
+      "name": "Lunda-Sul",
+      "municipalityCount": 14,
+      "municipalities": [
+        "Saurimo",
+        "Muconda",
+        "Cacolo",
+        "Dala",
+        "Chiluage",
+        "Cassai-Sul",
+        "Xassengue",
+        "Alto Chicapa",
+        "Sombo",
+        "Muriege",
+        "Luma Cassai",
+        "Cazage",
+        "Muangueji",
+        "Cassengo"
+      ]
+    },
+    {
+      "name": "Moxico",
+      "municipalityCount": 12,
+      "municipalities": [
+        "Luena",
+        "Cangamba",
+        "Lumbala Nguimbo",
+        "Camanongue",
+        "Léua",
+        "Lutembo",
+        "Lucusse",
+        "Cangumbe",
+        "Chiúme",
+        "Alto Cuito",
+        "Ninda",
+        "Lutuai"
+      ]
+    },
+    {
+      "name": "Moxico Leste",
+      "municipalityCount": 9,
+      "municipalities": [
+        "Cazombo",
+        "Luacano",
+        "Cameia",
+        "Luau",
+        "Nana Candundo",
+        "Macondo",
+        "Caianda",
+        "Lóvua do Zambeze",
+        "Lago Dilolo"
+      ]
+    },
+    {
+      "name": "Bié",
+      "municipalityCount": 19,
+      "municipalities": [
+        "Andulo",
+        "Chitembo",
+        "Cuito",
+        "Camacupa",
+        "Chinguar",
+        "Catabola",
+        "Cunhinga",
+        "Cuemba",
+        "Nharêa",
+        "Luando",
+        "Ringoma",
+        "Mumbué",
+        "Calucinga",
+        "Chicala",
+        "Chipeta",
+        "Umpulo",
+        "Lúbia",
+        "Cambândua",
+        "Belo Horizonte"
+      ]
+    },
+    {
+      "name": "Huambo",
+      "municipalityCount": 17,
+      "municipalities": [
+        "Bailundo",
+        "Huambo",
+        "Londuimbali",
+        "Caála",
+        "Chicala Choloanga",
+        "Cachiungo",
+        "Mungo",
+        "Longonjo",
+        "Ucuma",
+        "Ecunha",
+        "Chinjenje",
+        "Bimbe",
+        "Sambo",
+        "Galanga",
+        "Alto Hama",
+        "Chilata",
+        "Cuima"
+      ]
+    },
+    {
+      "name": "Benguela",
+      "municipalityCount": 23,
+      "municipalities": [
+        "Benguela",
+        "Ganda",
+        "Lobito",
+        "Catumbela",
+        "Bocoio",
+        "Balombo",
+        "Cubal",
+        "Baía Farta",
+        "Caimbambo",
+        "Chongorói",
+        "Egito Praia",
+        "Chindumbo",
+        "Dombe Grande",
+        "Capupa",
+        "Biópio",
+        "Chila",
+        "Chicuma",
+        "Babaera",
+        "Iambala",
+        "Catengue",
+        "Bolonguera",
+        "Canhamela",
+        "Navegantes"
+      ]
+    },
+    {
+      "name": "Namibe",
+      "municipalityCount": 9,
+      "municipalities": [
+        "Moçâmedes",
+        "Tômbwa",
+        "Bibala",
+        "Virei",
+        "Camucuio",
+        "Lucira",
+        "Iona",
+        "Sacomar",
+        "Cacimbas"
+      ]
+    },
+    {
+      "name": "Huíla",
+      "municipalityCount": 23,
+      "municipalities": [
+        "Caconda",
+        "Gambos",
+        "Humpata",
+        "Lubango",
+        "Cuvango",
+        "Quipungo",
+        "Chibia",
+        "Quilengues",
+        "Caluquembe",
+        "Matala",
+        "Jamba Mineira",
+        "Chipindo",
+        "Chicomba",
+        "Cacula",
+        "Dongo",
+        "Hoque",
+        "Capelongo",
+        "Chituto",
+        "Capunda Cavilongo",
+        "Viti Vivali",
+        "Galangue",
+        "Palanca",
+        "Chicungo"
+      ]
+    },
+    {
+      "name": "Cunene",
+      "municipalityCount": 14,
+      "municipalities": [
+        "Ombadja",
+        "Cuanhama",
+        "Curoca",
+        "Cahama",
+        "Cuvelai",
+        "Namacunde",
+        "Chiéde",
+        "Nehone",
+        "Humbe",
+        "Mupa",
+        "Naulila",
+        "Chitado",
+        "Cafima",
+        "Chissuata"
+      ]
+    },
+    {
+      "name": "Cubango",
+      "municipalityCount": 11,
+      "municipalities": [
+        "Menongue",
+        "Cuchi",
+        "Calai",
+        "Nancova",
+        "Cuangar",
+        "Savate",
+        "Caiundo",
+        "Longa",
+        "Cutato",
+        "Chinguanja",
+        "Mavengue"
+      ]
+    },
+    {
+      "name": "Cuando",
+      "municipalityCount": 9,
+      "municipalities": [
+        "Cuito Cuanavale",
+        "Dirico",
+        "Mavinga",
+        "Rivungo",
+        "Xipundo",
+        "Dima",
+        "Luiana",
+        "Mucusso",
+        "Luengue"
+      ]
+    }
+  ]
+}

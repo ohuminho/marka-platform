@@ -77,13 +77,18 @@ OTHER_CATEGORIES = {
 ALIAS_TAGS = ("name", "name:pt", "alt_name", "short_name", "loc_name", "official_name", "old_name", "name:en", "name:fr")
 STABLE_PROVINCES = set(PROVINCES.values()) - {"Luanda", "Moxico", "Cuando", "Cubango", "Icolo e Bengo", "Moxico Leste"}
 NEW_PROVINCES = {"Cuando", "Cubango", "Icolo e Bengo", "Moxico Leste"}
+SPLIT_PROVINCE_FAMILIES = (
+    {"Luanda", "Icolo e Bengo"},
+    {"Moxico", "Moxico Leste"},
+    {"Cuando", "Cubango"},
+)
 
 
 def normalize(value: str) -> str:
     import unicodedata
     value = unicodedata.normalize("NFD", value)
     value = "".join(ch for ch in value if unicodedata.category(ch) != "Mn")
-    return re.sub(r"[^a-z0-9 ]", " ", value.lower()).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", value.lower())).strip()
 
 
 def canonical_province(value: Any) -> str | None:
@@ -91,6 +96,35 @@ def canonical_province(value: Any) -> str | None:
         return None
     candidate = re.sub(r"^provincia\s+(de\s+)?", "", value.strip(), flags=re.I)
     return PROVINCES.get(re.sub(r"\s+", " ", normalize(candidate)).strip())
+
+
+def build_municipality_index(administrative_units: dict[str, Any]):
+    index: dict[str, list[tuple[str, str]]] = {}
+    for province_item in administrative_units.get("provinces", []):
+        province = canonical_province(province_item.get("name"))
+        if not province:
+            continue
+        for municipality in province_item.get("municipalities", []):
+            if isinstance(municipality, str) and municipality.strip():
+                index.setdefault(normalize(municipality), []).append((province, municipality.strip()))
+    return index
+
+
+def canonical_municipality(value: Any, province: str | None, index):
+    if not isinstance(value, str):
+        return None
+    for candidate in re.split(r"[;,|]", value):
+        key = normalize(candidate).strip()
+        if not key:
+            continue
+        matches = index.get(key, [])
+        if province:
+            matches = [item for item in matches if item[0] == province]
+        elif len(matches) != 1:
+            continue
+        if len(matches) == 1:
+            return matches[0]
+    return None
 
 
 def feature_category(tags: dict[str, Any]) -> str | None:
@@ -144,9 +178,13 @@ def prepare_province_boundaries(admin_feature_collection: dict[str, Any] | None)
 
     names = set(by_name)
     complete = set(PROVINCES.values()).issubset(names)
-    allowed = set(PROVINCES.values()) if complete else STABLE_PROVINCES
+    allowed = set(PROVINCES.values()) if complete else set(STABLE_PROVINCES)
+    if not complete:
+        for family in SPLIT_PROVINCE_FAMILIES:
+            if family.issubset(names):
+                allowed.update(family)
     boundaries = [(name, geometry) for name, geometries in by_name.items() if name in allowed for geometry in geometries]
-    return boundaries, sorted(names), complete
+    return boundaries, sorted(names), complete, allowed
 
 
 def province_for_point(point, boundaries) -> str | None:
@@ -160,9 +198,11 @@ def build_catalog(
     curated: list[dict[str, Any]],
     snapshot_timestamp: str,
     admin_feature_collection: dict[str, Any] | None = None,
+    administrative_units: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     boundary = shape(boundary_data)
-    province_boundaries, province_boundary_names, current_provinces_complete = prepare_province_boundaries(admin_feature_collection)
+    province_boundaries, province_boundary_names, current_provinces_complete, allowed_provinces = prepare_province_boundaries(admin_feature_collection)
+    municipality_index = build_municipality_index(administrative_units or {})
     records: list[dict[str, Any]] = []
     source_refs: set[str] = set()
     keys: set[tuple[str, str]] = set()
@@ -248,11 +288,17 @@ def build_catalog(
         else:
             province = province_for_point(point, province_boundaries)
 
-        municipality = tags.get("addr:municipality")
-        if not isinstance(municipality, str) or not municipality.strip() or not province:
-            municipality = None
-        else:
-            municipality = municipality.strip()[:120]
+        municipality = None
+        municipality_value = tags.get("addr:municipality")
+        municipality_match = canonical_municipality(municipality_value, province, municipality_index)
+        if municipality_match is None and province:
+            municipality_match = canonical_municipality(tags.get("addr:city"), province, municipality_index)
+        if municipality_match is None and province:
+            municipality_match = canonical_municipality(tags.get("is_in:county"), province, municipality_index)
+        if municipality_match is None and isinstance(municipality_value, str):
+            municipality_match = canonical_municipality(municipality_value, None, municipality_index)
+        if municipality_match:
+            province, municipality = municipality_match
 
         add_record({
             "name": name.strip()[:180],
@@ -285,14 +331,17 @@ def build_catalog(
         "finalRecordCount": len(records),
         "recordsByCategory": counts_by_category,
         "recordsByProvince": counts_by_province,
-        "adminLevel4BoundaryCount": len((admin_feature_collection or {}).get("features", [])),
+        "adminBoundaryFeatureCount": len((admin_feature_collection or {}).get("features", [])),
         "provinceBoundaryNames": province_boundary_names,
         "currentProvinceBoundariesComplete": current_provinces_complete,
-        "provinceAssignmentMode": "ALL_21_BOUNDARIES" if current_provinces_complete else "STABLE_15_ONLY",
+        "provinceAssignmentMode": "ALL_21_BOUNDARIES" if current_provinces_complete else "STABLE_15_PLUS_COMPLETE_SPLIT_FAMILIES",
+        "municipalityReferenceCount": sum(len(item.get("municipalities", [])) for item in (administrative_units or {}).get("provinces", [])),
+        "recordsWithMunicipality": sum(1 for item in records if item.get("municipality")),
         "recordsWithoutProvince": sum(1 for item in records if not item.get("province")),
         "recordsWithoutMunicipality": sum(1 for item in records if not item.get("municipality")),
         "limitations": [
-            "Province and municipality are populated only from explicit OSM addr tags; no old administrative boundaries are used to infer the 2025 division.",
+            "Province assignment uses stable admin-level-4 boundaries and split-province boundary pairs only when both sides of the 2025 split are present; the incomplete Luanda/Icolo e Bengo pair is not inferred.",
+            "Municipality is assigned only when explicit OSM address/in-area tags match the 326-name legal reference list; unmatched municipality values remain null.",
             "Coordinates are OSM map features, not field-surveyed pickup entrances.",
             "The national polygon is a generalized cartographic filter, not a legal cadastral boundary.",
             "This is a candidate catalogue. It is not automatically imported into the production database.",
@@ -307,6 +356,7 @@ def main() -> int:
     parser.add_argument("--boundary", required=True)
     parser.add_argument("--curated", required=True)
     parser.add_argument("--admin-geojson", required=True)
+    parser.add_argument("--administrative-units", required=True)
     parser.add_argument("--snapshot-timestamp", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--report", required=True)
@@ -328,8 +378,14 @@ def main() -> int:
         curated = json.load(stream)
     with open(args.admin_geojson, encoding="utf-8") as stream:
         admin_features = json.load(stream)
+    with open(args.administrative_units, encoding="utf-8") as stream:
+        administrative_units = json.load(stream)
+    provinces = administrative_units.get("provinces", [])
+    municipality_total = sum(len(item.get("municipalities", [])) for item in provinces)
+    if len(provinces) != 21 or municipality_total != 326:
+        raise SystemExit(f"Invalid official administrative reference: {len(provinces)} provinces / {municipality_total} municipalities.")
 
-    records, report = build_catalog(features, boundary, curated, timestamp, admin_features)
+    records, report = build_catalog(features, boundary, curated, timestamp, admin_features, administrative_units)
     if len(records) < len(curated):
         raise SystemExit("Generated catalogue unexpectedly lost curated records.")
     if len(records) > 50_000:

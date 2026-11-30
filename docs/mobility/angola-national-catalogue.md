@@ -21,7 +21,7 @@ Included OSM features:
 - No province or municipality is inferred from the old 18-province administrative boundary data.
 - Missing administrative fields remain null rather than being guessed.
 
-The 21 province names follow the Government of Angola's current administrative list. The country has 326 municipalities and 378 communes under Law 14/24 and the territorial coding law 8/25. The OSM extract does not itself guarantee complete or current administrative tags.
+The 21 province names follow the Government of Angola's current administrative list. The country has 326 municipalities and 378 communes under Law 14/24 and the territorial coding law 8/25. The OSM extract does not itself guarantee complete or current administrative tags. Municipality names are normalized against the legal list; unmatched values remain null.
 
 ## Candidate catalogue, not automatic production import
 

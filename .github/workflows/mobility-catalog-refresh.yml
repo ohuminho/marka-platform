@@ -106,6 +106,7 @@ jobs:
             --boundary src/core/geo/angola-boundary.json \
             --curated prisma/data/mobility-landmarks-angola-luanda.json \
             --admin-geojson /tmp/angola-admin.geojson \
+            --administrative-units prisma/data/angola-administrative-units-2025.json \
             --snapshot-timestamp "$snapshot" \
             --output prisma/data/mobility-landmarks-angola-national.json \
             --report prisma/data/mobility-landmarks-angola-national.report.json

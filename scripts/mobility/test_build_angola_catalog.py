@@ -21,7 +21,7 @@ features = {
             "properties": {
                 "@type": "node", "@id": 123, "place": "city",
                 "name": "Cidade de Teste", "alt_name": "Teste City",
-                "addr:province": "Cunene", "addr:municipality": "Maianga",
+                "addr:province": "Cunene", "addr:municipality": "Ombadja",
             },
         },
         {
@@ -42,6 +42,16 @@ features = {
                 "@type": "way", "@id": 125, "amenity": "school",
                 "name:pt": "Escola Exemplo",
             },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [13.15, -8.82]},
+            "properties": {"@type": "node", "@id": 127, "place": "neighbourhood", "name": "1.º de Maio"},
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [13.16, -8.82]},
+            "properties": {"@type": "node", "@id": 128, "place": "neighbourhood", "name": "1 de Maio"},
         },
         {
             "type": "Feature",
@@ -66,24 +76,29 @@ curated = [{
     "sourceRef": "osm:node/27564941",
     "verifiedAt": "2026-11-30T08:00:00Z",
 }]
+administrative_units = {"provinces": [
+    {"name": "Cunene", "municipalities": ["Ombadja", "Cuanhama"]},
+    {"name": "Huambo", "municipalities": ["Huambo"]},
+]}
 admin_features = {"type": "FeatureCollection", "features": [{
     "type": "Feature",
     "geometry": boundary,
     "properties": {"boundary": "administrative", "admin_level": "4", "name": "Huambo"},
 }]}
-records, report = build_catalog(features, boundary, curated, "2026-11-30T00:00:00Z", admin_features)
-assert len(records) == 3, records
+records, report = build_catalog(features, boundary, curated, "2026-11-30T00:00:00Z", admin_features, administrative_units)
+assert len(records) == 4, records
 assert any(item["sourceRef"] == "osm:node/27564941" for item in records)
 city = next(item for item in records if item["sourceRef"] == "osm:node/123")
 assert city["province"] == "Cunene"
-assert city["municipality"] == "Maianga"
+assert city["municipality"] == "Ombadja"
 assert "Teste City" in city["aliases"]
 school = next(item for item in records if item["category"] == "SCHOOL")
 assert school["province"] == "Huambo"
 assert any(item["category"] == "SCHOOL" for item in records)
 assert report["rejectedOutsideAngola"] == 1
 assert report["rejectedUnusableGeometryOrMetadata"] == 1
-assert report["finalRecordCount"] == 3
+assert report["finalRecordCount"] == 4
+assert sum(1 for item in records if item["name"] in ("1.º de Maio", "1 de Maio")) == 1
 assert len(PROVINCE_NAMES := [
     "Cabinda", "Zaire", "Uíge", "Bengo", "Luanda", "Icolo e Bengo",
     "Cuanza-Norte", "Cuanza-Sul", "Malanje", "Lunda-Norte", "Lunda-Sul",
