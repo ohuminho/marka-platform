@@ -360,7 +360,7 @@ export default function MobilityLuxuryExperience() {
       } finally {
         if (!controller.signal.aborted) setOriginSearchBusy(false);
       }
-    }, 180);
+    }, 400);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
@@ -387,7 +387,7 @@ export default function MobilityLuxuryExperience() {
       } finally {
         if (!controller.signal.aborted) setSearchBusy(false);
       }
-    }, 220);
+    }, 400);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
@@ -1040,6 +1040,7 @@ export default function MobilityLuxuryExperience() {
                       const value = event.target.value;
                       setOriginText(value);
                       setOriginSuggestions([]);
+                      setOriginSearchBusy(false);
                       setOriginSearchError(null);
                       if (origin && value !== origin.label) {
                         setOrigin(null);
