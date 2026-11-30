@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: marka-mobility-angola-catalogue-v2
+  group: marka-mobility-municipality-enrichment-final
   cancel-in-progress: false
 
 permissions:
