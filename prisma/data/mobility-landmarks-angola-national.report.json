@@ -96,6 +96,6 @@
     "The national polygon is a generalized cartographic filter, not a legal cadastral boundary.",
     "This is a candidate catalogue. It is not automatically imported into the production database."
   ],
-  "snapshotAgeDays": 0.98,
+  "snapshotAgeDays": 1.01,
   "maximumAllowedSnapshotAgeDays": 30
 }
