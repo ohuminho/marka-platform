@@ -71,7 +71,7 @@ OTHER_CATEGORIES = {
     ("shop", "supermarket"): "SUPERMARKET",
     ("tourism", "hotel"): "HOTEL",
     ("tourism", "attraction"): "ATTRACTION",
-    ("aeroway", "aerodrome"): "AIRPORT",
+    ("aeroway", "aerodrome"): "AERODROME",
     ("railway", "station"): "RAILWAY_STATION",
 }
 ALIAS_TAGS = ("name", "name:pt", "alt_name", "short_name", "loc_name", "official_name", "old_name", "name:en", "name:fr")
@@ -361,6 +361,7 @@ def main() -> int:
     parser.add_argument("--snapshot-timestamp", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--report", required=True)
+    parser.add_argument("--max-snapshot-age-days", type=int, default=30)
     args = parser.parse_args()
 
     timestamp = args.snapshot_timestamp
@@ -370,6 +371,15 @@ def main() -> int:
             raise ValueError("timestamp must include timezone")
     except ValueError as error:
         raise SystemExit(f"Invalid source snapshot timestamp: {error}")
+
+    snapshot_age_days = (datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds() / 86400
+    if snapshot_age_days < -0.05:
+        raise SystemExit("OSM source snapshot timestamp is unexpectedly in the future.")
+    if snapshot_age_days > args.max_snapshot_age_days:
+        raise SystemExit(
+            f"OSM source snapshot is {snapshot_age_days:.1f} days old; "
+            f"refusing to publish a candidate catalogue older than {args.max_snapshot_age_days} days."
+        )
 
     with open(args.geojson, encoding="utf-8") as stream:
         features = json.load(stream)
@@ -387,6 +397,8 @@ def main() -> int:
         raise SystemExit(f"Invalid official administrative reference: {len(provinces)} provinces / {municipality_total} municipalities.")
 
     records, report = build_catalog(features, boundary, curated, timestamp, admin_features, administrative_units)
+    report["snapshotAgeDays"] = round(max(snapshot_age_days, 0), 2)
+    report["maximumAllowedSnapshotAgeDays"] = args.max_snapshot_age_days
     if len(records) < len(curated):
         raise SystemExit("Generated catalogue unexpectedly lost curated records.")
     if len(records) > 50_000:

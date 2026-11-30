@@ -71,6 +71,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const pattern = `%${query}%`;
+    const prefixPattern = `${query}%`;
     const places = await prisma.$queryRaw<Array<{
       id: string;
       name: string;
@@ -92,7 +93,25 @@ export async function GET(request: NextRequest) {
             WHERE value ILIKE ${pattern}
           )
         )
-      ORDER BY "verifiedAt" DESC NULLS LAST, "name" ASC
+      ORDER BY
+        CASE
+          WHEN "normalizedName" = \${query} THEN 0
+          WHEN "normalizedName" LIKE \${prefixPattern} THEN 1
+          WHEN EXISTS (
+            SELECT 1 FROM unnest("aliases") AS alias(value)
+            WHERE value = \${query}
+          ) THEN 2
+          WHEN "normalizedName" ILIKE \${pattern} THEN 3
+          WHEN EXISTS (
+            SELECT 1 FROM unnest("aliases") AS alias(value)
+            WHERE value ILIKE \${pattern}
+          ) THEN 4
+          ELSE 5
+        END,
+        "verifiedAt" DESC NULLS LAST,
+        CASE WHEN "province" IS NULL THEN 1 ELSE 0 END,
+        CASE WHEN "municipality" IS NULL THEN 1 ELSE 0 END,
+        "name" ASC
       LIMIT 8
     `;
 

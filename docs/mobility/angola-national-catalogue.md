@@ -26,12 +26,13 @@ The 21 province names follow the Government of Angola's current administrative l
 ## Candidate catalogue, not automatic production import
 
 The generated file `prisma/data/mobility-landmarks-angola-national.json` is a candidate catalogue. The workflow also exports administrative boundary relations so province assignment can be tested against the current 21-province structure. The workflow:
-1. downloads the extract and its source timestamp;
+1. downloads the extract and its source timestamp (maximum accepted age: 30 days);
 2. filters and validates features;
 3. keeps the manually curated Luanda seed;
 4. deduplicates stable OSM references and normalized name/municipality pairs;
 5. runs builder tests and MARKA's import validator in dry-run mode;
-6. commits the refreshed candidate data and a report.
+6. uploads a short-lived GitHub Actions artifact for inspection;
+7. commits the refreshed candidate data and a report only after validation.
 
 It does **not** write to the production database. This is intentional: OSM objects are map features, not field-verified pickup entrances. Before production import, candidates should be reviewed for category quality, duplicate names, administrative placement and coordinate suitability.
 

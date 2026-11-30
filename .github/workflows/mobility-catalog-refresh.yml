@@ -108,15 +108,25 @@ jobs:
             --admin-geojson /tmp/angola-admin.geojson \
             --administrative-units prisma/data/angola-administrative-units-2025.json \
             --snapshot-timestamp "$snapshot" \
+            --max-snapshot-age-days 30 \
             --output prisma/data/mobility-landmarks-angola-national.json \
             --report prisma/data/mobility-landmarks-angola-national.report.json
 
       - name: Test catalogue builder
         run: python scripts/mobility/test_build_angola_catalog.py
 
+      - name: Upload candidate catalogue artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: marka-mobility-angola-catalogue
+          path: |
+            prisma/data/mobility-landmarks-angola-national.json
+            prisma/data/mobility-landmarks-angola-national.report.json
+          retention-days: 7
+
       - name: Validate generated records against MARKA import rules
         run: |
-          npm ci
+          npm ci --no-audit --no-fund
           npx prisma generate
           npm run mobility:landmarks:import -- ./prisma/data/mobility-landmarks-angola-national.json --dry-run
 
@@ -132,4 +142,5 @@ jobs:
             exit 0
           fi
           git commit -m "data(mobility): refresh Angola national OSM candidate catalogue"
-          git push origin main
+          git pull --rebase origin main
+          git push origin HEAD:main

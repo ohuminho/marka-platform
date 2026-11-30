@@ -16,6 +16,10 @@ async function main(): Promise<void> {
   assert.match(route, /url\.searchParams\.set\("lat", "-8\.83"\)/);
   assert.match(route, /url\.searchParams\.set\("lon", "13\.23"\)/);
   assert.doesNotMatch(route, /rawQuery\s*\+\s*", Angola"/);
+  assert.match(route, /const prefixPattern = `\$\{query\}%`/);
+  assert.match(route, /WHEN "normalizedName" = \$\{query\} THEN 0/);
+  assert.match(route, /WHEN "normalizedName" LIKE \$\{prefixPattern\} THEN 1/);
+  assert.match(route, /ORDER BY\s+CASE/);
 
   assert.equal(isPointInsideAngola(13.24395, -8.82727), true, "Luanda must be inside Angola");
   assert.equal(isPointInsideAngola(15.739, -12.776), true, "Huambo must be inside Angola");
