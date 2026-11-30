@@ -13,7 +13,7 @@ def polygon(name, province, coords):
             "geometry": {"type": "Polygon", "coordinates": [coords]}}
 
 municipalities = {"type": "FeatureCollection", "features": [
-    polygon("Ombadja", "Cunene", [[12, -9], [13, -9], [13, -8], [12, -8], [12, -9]]),
+    polygon("Ombadja (Sede)", "Cunene", [[12, -9], [13, -9], [13, -8], [12, -8], [12, -9]]),
     polygon("Cuanhama", "Cunene", [[13, -9], [14, -9], [14, -8], [13, -8], [13, -9]]),
     polygon("Huambo", "Huambo", [[14, -9], [15, -9], [15, -8], [14, -8], [14, -9]]),
 ]}
