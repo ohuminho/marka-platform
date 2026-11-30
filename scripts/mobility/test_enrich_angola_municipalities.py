@@ -19,6 +19,7 @@ municipalities = {"type": "FeatureCollection", "features": [
 ]}
 records = [
     {"name": "Hospital A", "longitude": 12.5, "latitude": -8.5, "province": "Cunene", "municipality": None, "aliases": []},
+    {"name": "HOSPITAL A", "longitude": 12.6, "latitude": -8.6, "province": "Cunene", "municipality": None, "aliases": ["A branch alias"]},
     {"name": "Hospital B", "longitude": 14.5, "latitude": -8.5, "province": None, "municipality": None, "aliases": []},
     {"name": "Conflict", "longitude": 12.5, "latitude": -8.5, "province": "Huambo", "municipality": None, "aliases": []},
     {"name": "Boundary", "longitude": 13, "latitude": -8.5, "province": None, "municipality": None, "aliases": []},
@@ -28,11 +29,13 @@ enriched, stats = enrich_records(records, municipalities, reference, expected_co
 assert enriched[0]["municipality"] == "Ombadja"
 assert enriched[0]["province"] == "Cunene"
 assert "ombadja" in enriched[0]["aliases"]
+assert "a branch alias" in enriched[0]["aliases"]
 assert enriched[1]["municipality"] == "Huambo"
 assert enriched[2]["municipality"] is None
 assert enriched[3]["municipality"] is None
 assert enriched[4]["municipality"] is None
-assert stats["assigned"] == 2
+assert stats["assigned"] == 3
+assert stats["duplicates_merged_for_database_uniqueness"] == 1
 assert stats["administrative_conflicts"] == 1
 assert stats["ambiguous_boundary_points"] == 1
 assert stats["outside_municipal_polygons"] == 1
