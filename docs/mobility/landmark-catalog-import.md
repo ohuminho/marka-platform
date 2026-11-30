@@ -40,7 +40,7 @@ The coordinates and source reference above are illustrative placeholders and mus
 
 ## Run
 
-After the `MobilityLandmark` migration has been applied to the target database:
+After the `MobilityLandmark` migration has been applied to the target database, the initial curated Luanda dataset is tracked at `prisma/data/mobility-landmarks-angola-luanda.json`. It contains 12 OSM-referenced records. The source references point to the original OSM nodes/ways; the coordinates were cross-checked against OSM-derived map records on 2026-11-30. This is an initial seed, not a complete Angola gazetteer.
 
 First validate the file without writing to the database:
 
