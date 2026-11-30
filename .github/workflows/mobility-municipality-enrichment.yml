@@ -1,0 +1,96 @@
+name: MARKA Mobility Municipality Enrichment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/mobility-municipality-enrichment.yml"
+      - "scripts/mobility/enrich_angola_municipalities.py"
+      - "scripts/mobility/test_enrich_angola_municipalities.py"
+      - "prisma/data/mobility-landmarks-angola-national.json"
+      - "prisma/data/angola-administrative-units-2025.json"
+  workflow_dispatch:
+
+concurrency:
+  group: marka-mobility-municipality-enrichment
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  enrich-national-catalogue:
+    name: Spatially assign current Angola municipalities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install geometry dependency
+        run: python -m pip install --disable-pip-version-check "shapely==2.1.2"
+
+      - name: Download current municipal boundary polygons
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --retry-delay 3 \
+            --get \
+            --data-urlencode "where=1=1" \
+            --data-urlencode "outFields=FID,Cod_Prov,Cod_Munic,Nome_Prov,Nome_Munic" \
+            --data-urlencode "returnGeometry=true" \
+            --data-urlencode "outSR=4326" \
+            --data-urlencode "returnZ=false" \
+            --data-urlencode "returnM=false" \
+            --data-urlencode "f=geojson" \
+            "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0/query" \
+            --output /tmp/angola-municipalities.geojson
+          python -c 'import json; d=json.load(open("/tmp/angola-municipalities.geojson", encoding="utf-8")); assert d.get("type") == "FeatureCollection", "ArcGIS did not return GeoJSON"; print("Municipality polygons downloaded:", len(d.get("features", [])))'
+
+      - name: Assign municipalities using validated polygon containment
+        run: |
+          python scripts/mobility/enrich_angola_municipalities.py \
+            --catalogue prisma/data/mobility-landmarks-angola-national.json \
+            --municipality-geojson /tmp/angola-municipalities.geojson \
+            --administrative-units prisma/data/angola-administrative-units-2025.json \
+            --report prisma/data/mobility-landmarks-angola-national.report.json
+
+      - name: Test municipal spatial join
+        run: python scripts/mobility/test_enrich_angola_municipalities.py
+
+      - name: Validate candidate records with MARKA importer
+        run: |
+          npm ci --no-audit --no-fund
+          npx prisma generate
+          npm run mobility:landmarks:import -- ./prisma/data/mobility-landmarks-angola-national.json --dry-run
+
+      - name: Upload municipal enrichment audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: marka-mobility-municipality-enrichment
+          path: |
+            prisma/data/mobility-landmarks-angola-national.report.json
+            /tmp/angola-municipalities.geojson
+          retention-days: 7
+
+      - name: Commit enriched candidate catalogue
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prisma/data/mobility-landmarks-angola-national.json prisma/data/mobility-landmarks-angola-national.report.json
+          if git diff --cached --quiet; then
+            echo "No municipality enrichment changes."
+            exit 0
+          fi
+          git commit -m "data(mobility): assign Angola municipalities by validated polygons"
+          git pull --rebase origin main
+          git push origin HEAD:main
