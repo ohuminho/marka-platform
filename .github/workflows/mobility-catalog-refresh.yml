@@ -96,6 +96,21 @@ jobs:
             -o /tmp/angola-admin.geojson \
             /tmp/angola-admin.osm.pbf
 
+      - name: Download current municipal boundary polygons
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --retry-delay 3 \
+            --get \
+            --data-urlencode "where=1=1" \
+            --data-urlencode "outFields=FID,Cod_Prov,Cod_Munic,Nome_Prov,Nome_Munic" \
+            --data-urlencode "returnGeometry=true" \
+            --data-urlencode "outSR=4326" \
+            --data-urlencode "f=geojson" \
+            "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0/query" \
+            --output /tmp/angola-municipalities.geojson
+          python -c 'import json; d=json.load(open("/tmp/angola-municipalities.geojson", encoding="utf-8")); assert d.get("type") == "FeatureCollection", "ArcGIS did not return GeoJSON"; print("Municipality polygons downloaded:", len(d.get("features", [])))'
+
       - name: Build candidate catalogue inside the Angola national polygon
         shell: bash
         run: |
@@ -113,8 +128,18 @@ jobs:
             --output prisma/data/mobility-landmarks-angola-national.json \
             --report prisma/data/mobility-landmarks-angola-national.report.json
 
-      - name: Test catalogue builder
-        run: python scripts/mobility/test_build_angola_catalog.py
+      - name: Assign municipalities using validated polygon containment
+        run: |
+          python scripts/mobility/enrich_angola_municipalities.py \
+            --catalogue prisma/data/mobility-landmarks-angola-national.json \
+            --municipality-geojson /tmp/angola-municipalities.geojson \
+            --administrative-units prisma/data/angola-administrative-units-2025.json \
+            --report prisma/data/mobility-landmarks-angola-national.report.json
+
+      - name: Test catalogue builder and municipal spatial join
+        run: |
+          python scripts/mobility/test_build_angola_catalog.py
+          python scripts/mobility/test_enrich_angola_municipalities.py
 
       - name: Upload candidate catalogue artifact
         uses: actions/upload-artifact@v4
