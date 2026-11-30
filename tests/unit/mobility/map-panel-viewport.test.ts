@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+async function main(): Promise<void> {
+  const source = await readFile(
+    new URL("../../../src/frontend/features/mobility/components/MobilityLuxuryExperience.tsx", import.meta.url),
+    "utf8",
+  );
+
+  // The interactive map must have its own viewport, ending before the panel.
+  assert.match(source, /data-testid="mobility-map-viewport"/);
+  assert.match(source, /data-testid="mobility-request-panel"/);
+  assert.match(source, /lg:bottom-0 lg:right-\[480px\]/);
+
+  // Every mobile panel state must reserve the same vertical space in the map.
+  for (const [panelHeight, mapGap] of [
+    ["28dvh,240px", "bottom-[min(28dvh,240px)]"],
+    ["34dvh,320px", "bottom-[min(34dvh,320px)]"],
+    ["72dvh,680px", "bottom-[min(72dvh,680px)]"],
+  ]) {
+    assert.ok(source.includes(mapGap), `Map viewport must reserve space for panel state ${panelHeight}`);
+    assert.ok(source.includes(`max-h-[min(${panelHeight})]`), `Panel and map reservation must stay aligned for ${panelHeight}`);
+  }
+
+  // The map is rendered inside the reserved viewport, not as a full-screen
+  // sibling underneath the request panel.
+  assert.match(
+    source,
+    /data-testid="mobility-map-viewport"[\s\S]*?<MobilityLiveMap[\s\S]*?<\/div>[\s\S]*?data-testid="mobility-request-panel"/,
+  );
+}
+
+void main();
