@@ -1,0 +1,86 @@
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from build_angola_catalog import build_catalog
+
+boundary = {
+    "type": "Polygon",
+    "coordinates": [[
+        [12.0, -9.5], [14.0, -9.5], [14.0, -8.0],
+        [12.0, -8.0], [12.0, -9.5],
+    ]],
+}
+features = {
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [13.2, -8.8]},
+            "properties": {
+                "@type": "node", "@id": 123, "place": "city",
+                "name": "Cidade de Teste", "alt_name": "Teste City",
+                "addr:province": "Luanda", "addr:municipality": "Maianga",
+            },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [15.0, -8.8]},
+            "properties": {
+                "@type": "node", "@id": 124, "amenity": "hospital",
+                "name": "Hospital Fora",
+            },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "Polygon", "coordinates": [[
+                [13.0, -9.0], [13.1, -9.0], [13.1, -8.9],
+                [13.0, -8.9], [13.0, -9.0],
+            ]]},
+            "properties": {
+                "@type": "way", "@id": 125, "amenity": "school",
+                "name:pt": "Escola Exemplo",
+            },
+        },
+        {
+            "type": "Feature",
+            "geometry": {"type": "LineString", "coordinates": [[13.0, -8.8], [13.1, -8.8]]},
+            "properties": {
+                "@type": "way", "@id": 126, "amenity": "clinic",
+                "name": "Linha Não é POI",
+            },
+        },
+    ],
+}
+curated = [{
+    "name": "Luanda",
+    "aliases": ["Cidade de Luanda"],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": None,
+    "category": "CITY",
+    "latitude": -8.82727,
+    "longitude": 13.24395,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/27564941",
+    "verifiedAt": "2026-11-30T08:00:00Z",
+}]
+records, report = build_catalog(features, boundary, curated, "2026-11-30T00:00:00Z")
+assert len(records) == 3, records
+assert records[0]["sourceRef"] == "osm:node/27564941"
+city = next(item for item in records if item["sourceRef"] == "osm:node/123")
+assert city["province"] == "Luanda"
+assert city["municipality"] == "Maianga"
+assert "Teste City" in city["aliases"]
+assert any(item["category"] == "SCHOOL" for item in records)
+assert report["rejectedOutsideAngola"] == 1
+assert report["rejectedUnusableGeometryOrMetadata"] == 1
+assert report["finalRecordCount"] == 3
+assert len(PROVINCE_NAMES := [
+    "Cabinda", "Zaire", "Uíge", "Bengo", "Luanda", "Icolo e Bengo",
+    "Cuanza-Norte", "Cuanza-Sul", "Malanje", "Lunda-Norte", "Lunda-Sul",
+    "Moxico", "Bié", "Huambo", "Benguela", "Namibe", "Huíla",
+    "Cunene", "Cubango", "Moxico Leste", "Cuando",
+]) == 21
+print("Angola catalogue builder tests passed.")
