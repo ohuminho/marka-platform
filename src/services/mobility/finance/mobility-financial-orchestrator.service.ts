@@ -499,6 +499,8 @@ export class MobilityFinancialOrchestratorService {
     driverId: string | null;
     status: MobilityRideStatus;
     currency: string;
+    serviceType: string;
+    metadata: unknown;
   }> {
     const ride =
       await prisma.mobilityRide.findFirst({
@@ -514,6 +516,8 @@ export class MobilityFinancialOrchestratorService {
           driverId: true,
           status: true,
           currency: true,
+          serviceType: true,
+          metadata: true,
         },
       });
 
