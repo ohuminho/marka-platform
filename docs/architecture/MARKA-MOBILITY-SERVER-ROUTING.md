@@ -56,9 +56,9 @@ If any required rate is missing or invalid, the API returns `TARIFF_NOT_CONFIGUR
 
 ### Reference calculation
 
-The fare structure observed in a public Luanda tariff schedule used a minimum amount with included initial time/distance, then separate per-kilometre and per-minute charges; it also described a free waiting allowance, possible pickup/cancellation charges, peak-period adjustments and rounding to fixed increments. Its stated validity ended on 15 September 2026, so its amounts are historical and are not a current tariff input.
+MARKA's tariff architecture is independently defined as base fare + measured distance + measured duration + explicitly configured fees, subject to a disclosed minimum fare. Optional included distance/time, waiting allowances, pickup/cancellation fees and rounding increments remain MARKA product decisions and must not be enabled until their amounts, measurement events, customer disclosures and provider economics are specified and tested. No external tariff table or third-party pricing feed is part of the MARKA runtime, configuration, documentation contract or commercial promise.
 
-The useful product principles are transparency, an included initial allowance where MARKA chooses to configure one, explicit waiting rules, disclosure of exceptional fees and deterministic rounding. MARKA must set its own values from verified local operating costs, driver economics and measured trip data.
+MARKA must set and periodically review its own values from verified operating costs, provider economics, measured trip data, customer conversion and contribution margin.
 
 For a 5 km / 10 minute illustration using the last tariff values recorded during the previous MARKA audit (taxi: 250 Kz base, 75 Kz/km, 30 Kz/min; moto-táxi: 150 Kz base, 100 Kz/km, 20 Kz/min), the arithmetic is:
 
