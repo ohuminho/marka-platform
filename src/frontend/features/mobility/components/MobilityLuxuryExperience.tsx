@@ -46,48 +46,29 @@ type Quote = { currency: string; totalMinor: string; totalAOA: number; quoteId: 
 type Place = { label: string; lat: number; lon: number };
 
 async function searchPlacesInAngola(value: string, signal: AbortSignal): Promise<Place[]> {
-  const localRequest = fetch("/api/mobility/places/search?q=" + encodeURIComponent(value) + "&country=AO", {
-    signal,
-    credentials: "same-origin",
-    cache: "no-store",
-  }).then(async (response) => {
-    if (!response.ok) return [] as Place[];
-    const data = await response.json() as { places?: Place[] };
-    return (data.places ?? []).filter((place) =>
-      Number.isFinite(place.lat) && Number.isFinite(place.lon)
-      && place.lat >= -90 && place.lat <= 90 && place.lon >= -180 && place.lon <= 180,
-    );
-  }).catch(() => [] as Place[]);
-
-  const remoteRequest = (async () => {
-    const url = new URL("https://photon.komoot.io/api/");
-    url.searchParams.set("q", value + ", Angola");
-    url.searchParams.set("limit", "8");
-    url.searchParams.set("lang", "pt");
-    const response = await fetch(url, { signal, headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error("Pesquisa externa indisponível");
-    const data = await response.json() as {
-      features?: Array<{ geometry?: { coordinates?: [number, number] }; properties?: Record<string, unknown> }>;
-    };
-    return (data.features ?? []).flatMap((feature) => {
-      const coordinates = feature.geometry?.coordinates;
-      const properties = feature.properties ?? {};
-      if (!coordinates || !Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) return [];
-      const country = typeof properties.country === "string" ? properties.country : "";
-      if (country && !/angola/i.test(country)) return [];
-      const label = [properties.name, properties.street, properties.district, properties.city, properties.state, country]
-        .filter((part): part is string => typeof part === "string" && part.length > 0)
-        .filter((part, index, all) => all.indexOf(part) === index)
-        .join(", ");
-      return label ? [{ label, lon: coordinates[0], lat: coordinates[1] }] : [];
-    });
-  })().catch(() => [] as Place[]);
-
-  const [localPlaces, remotePlaces] = await Promise.all([localRequest, remoteRequest]);
-  const seen = new Set(localPlaces.map((place) => place.label.toLocaleLowerCase("pt-PT")));
-  return [...localPlaces, ...remotePlaces.filter((place) =>
-    !seen.has(place.label.toLocaleLowerCase("pt-PT")),
-  )].slice(0, 6);
+  const response = await fetch(
+    "/api/mobility/places/search?q=" + encodeURIComponent(value) + "&country=AO",
+    {
+      signal,
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    },
+  );
+  if (!response.ok) {
+    throw new Error(response.status === 429
+      ? "A pesquisa atingiu temporariamente o limite. Aguarde um momento."
+      : "Não foi possível pesquisar lugares agora.");
+  }
+  const data = await response.json() as { places?: Place[] };
+  return (data.places ?? []).filter((place) =>
+    typeof place.label === "string"
+    && place.label.trim().length > 0
+    && Number.isFinite(place.lat)
+    && Number.isFinite(place.lon)
+    && place.lat >= -90 && place.lat <= 90
+    && place.lon >= -180 && place.lon <= 180,
+  );
 }
 
 const choices: Record<Group, Array<{ id: string; title: string; detail: string; icon: string }>> = {
@@ -814,7 +795,7 @@ export default function MobilityLuxuryExperience() {
 
       <form
         onSubmit={submit}
-        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (sheetExpanded ? "max-h-[min(76dvh,760px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(64dvh,660px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
+        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (sheetExpanded ? "max-h-[min(76dvh,760px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(46dvh,460px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
       >
         <button
           type="button"
@@ -1110,6 +1091,20 @@ export default function MobilityLuxuryExperience() {
                       <span className="line-clamp-2">{place.label}</span>
                     </button>
                   ))}
+                </div>
+              )}
+              {!searchBusy && suggestions.length === 0 && destinationText.trim().length >= 3 && !active && !destination && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E5B84B]/15 bg-[#E5B84B]/[.045] px-3 py-2.5">
+                  <p className="min-w-0 text-[10px] leading-4 text-white/65">
+                    Não encontrámos esse lugar na pesquisa. Pode marcar o destino directamente no mapa.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setMapPickMode("destination")}
+                    className="shrink-0 rounded-lg border border-[#E5B84B]/40 bg-[#E5B84B]/10 px-3 py-2 text-[9px] font-bold text-[#F2CF78]"
+                  >
+                    Marcar no mapa
+                  </button>
                 </div>
               )}
             </div>
