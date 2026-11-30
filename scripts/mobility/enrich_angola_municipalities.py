@@ -135,6 +135,34 @@ def prepare_municipality_polygons(
     return STRtree(geometries), polygons, repaired_geometry_count
 
 
+def deduplicate_import_keys(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    """Merge records that become identical under MARKA's database uniqueness key."""
+    unique: dict[tuple[str, str, str], dict[str, Any]] = {}
+    duplicates_merged = 0
+    for record in records:
+        key = (
+            str(record.get("countryCode") or "AO").upper(),
+            normalize(record.get("name")),
+            normalize(record.get("municipality") or ""),
+        )
+        current = unique.get(key)
+        if current is None:
+            unique[key] = dict(record)
+            continue
+
+        aliases = list(current.get("aliases") or [])
+        seen = set(aliases)
+        for alias in list(record.get("aliases") or []):
+            normalized_alias = normalize(alias)
+            if normalized_alias and normalized_alias != key[1] and normalized_alias not in seen:
+                aliases.append(normalized_alias)
+                seen.add(normalized_alias)
+        current["aliases"] = aliases[:20]
+        duplicates_merged += 1
+
+    return list(unique.values()), duplicates_merged
+
+
 def enrich_records(
     records: list[dict[str, Any]],
     municipality_collection: dict[str, Any],
@@ -201,7 +229,9 @@ def enrich_records(
             stats["assigned"] += 1
         enriched.append(record)
 
+    enriched, duplicates_merged = deduplicate_import_keys(enriched)
     stats["repaired_source_geometries"] = repaired_geometry_count
+    stats["duplicates_merged_for_database_uniqueness"] = duplicates_merged
     return enriched, dict(stats)
 
 
