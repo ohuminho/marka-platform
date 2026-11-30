@@ -1,0 +1,189 @@
+[
+  {
+    "name": "Luanda",
+    "aliases": [
+      "cidade de luanda",
+      "luanda centro"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "CITY",
+    "latitude": -8.82727,
+    "longitude": 13.24395,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/27564941",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Talatona",
+    "aliases": [
+      "cidade de talatona"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "NEIGHBOURHOOD",
+    "latitude": -8.92056,
+    "longitude": 13.19112,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/769894726",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Belas Shopping",
+    "aliases": [
+      "shopping belas",
+      "centro comercial belas"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "SHOPPING_CENTRE",
+    "latitude": -8.92445,
+    "longitude": 13.18621,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:way/380901532",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Talatona Shopping",
+    "aliases": [
+      "shopping talatona"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "SHOPPING_CENTRE",
+    "latitude": -8.91062,
+    "longitude": 13.20228,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:way/1333292746",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Avennida Shopping Talatona",
+    "aliases": [
+      "avenida shopping talatona",
+      "avennida shopping"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "SHOPPING_CENTRE",
+    "latitude": -8.92019,
+    "longitude": 13.18041,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:way/440439005",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Dr Fernando Póvoas",
+    "aliases": [
+      "fernando povoas",
+      "clinica fernando povoas"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "CLINIC",
+    "latitude": -8.83032,
+    "longitude": 13.23702,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/4616658389",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Clínica Girassol II",
+    "aliases": [
+      "girassol ii",
+      "clinica girassol"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "HOSPITAL",
+    "latitude": -8.83684,
+    "longitude": 13.23147,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:way/487782082",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "ENSA",
+    "aliases": [
+      "ensa seguros",
+      "empresa nacional de seguros"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "OFFICE",
+    "latitude": -8.81347,
+    "longitude": 13.23101,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/9904058546",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Serviço de Migração e Estrangeiro",
+    "aliases": [
+      "sme",
+      "servico de migracao e estrangeiros"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "GOVERNMENT_OFFICE",
+    "latitude": -8.83107,
+    "longitude": 13.22893,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/4836659742",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "BCom Angola",
+    "aliases": [
+      "bcom"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "OFFICE",
+    "latitude": -8.82503,
+    "longitude": 13.22984,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/5338732661",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Empresa Nacional de Exploração de Aeroportos e Navegação Aérea",
+    "aliases": [
+      "eneana"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "OFFICE",
+    "latitude": -8.84695,
+    "longitude": 13.2355,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/6533922590",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  },
+  {
+    "name": "Escola de Formação de Técnicos de Saúde de Luanda",
+    "aliases": [
+      "escola de formacao de tecnicos de saude"
+    ],
+    "countryCode": "AO",
+    "province": "Luanda",
+    "municipality": null,
+    "category": "SCHOOL",
+    "latitude": -8.82633,
+    "longitude": 13.22398,
+    "source": "OPENSTREETMAP",
+    "sourceRef": "osm:node/9952119883",
+    "verifiedAt": "2026-11-30T08:00:00Z"
+  }
+]
