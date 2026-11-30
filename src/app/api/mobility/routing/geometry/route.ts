@@ -1,9 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { reserveApiRequests } from "@/core/security/api-rate-limit";
 import { authenticateMobilityRequest } from "@/app/api/mobility/_lib/auth";
+import { AuthConfig } from "@/core/authentication/auth.config";
+import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
 import { quoteMobilityFare } from "@/services/mobility/pricing/mobility-tariff.service";
 import {
@@ -28,9 +31,10 @@ const coordinatesSchema = z.object({
 
 export async function GET(request: Request) {
   try {
-    const authentication = await authenticateMobilityRequest(request);
-    if (!authentication.ok) return authentication.response;
-    const session = authentication.session;
+    const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
+    if (!token) return NextResponse.json({ message: "Authentication required.", code: "AUTHENTICATION_REQUIRED" }, { status: 401 });
+    const session = await new SessionService().validate(token);
+    if (!session) return NextResponse.json({ message: "Invalid or expired session.", code: "INVALID_SESSION" }, { status: 401 });
 
     const parsed = coordinatesSchema.safeParse(
       Object.fromEntries(new URL(request.url).searchParams.entries()),
@@ -100,6 +104,16 @@ export async function GET(request: Request) {
       );
     }
 
+    let organizationId: string | null = null;
+    if (validatedServiceTypes.data.length > 0) {
+      const quoteAuthentication = await authenticateMobilityRequest(request);
+      if (!quoteAuthentication.ok) return quoteAuthentication.response;
+      if (quoteAuthentication.session.userId !== session.userId) {
+        return NextResponse.json({ message: "Authenticated user context changed during quote creation.", code: "MOBILITY_SESSION_CONTEXT_MISMATCH" }, { status: 401 });
+      }
+      organizationId = quoteAuthentication.session.organizationId;
+    }
+
     const route = await mobilityRoutingService.getGeometry(
       {
         latitude: parsed.data.originLat,
@@ -111,10 +125,10 @@ export async function GET(request: Request) {
       },
     );
 
-    const quoteScope = `mobility:fare:quote:${organizationId}:${session.userId}`;
-    await prisma.idempotencyRecord.deleteMany({ where: { scope: quoteScope, expiresAt: { lt: new Date() } } });
+    const quoteScope = organizationId ? `mobility:fare:quote:${organizationId}:${session.userId}` : null;
+    if (quoteScope) await prisma.idempotencyRecord.deleteMany({ where: { scope: quoteScope, expiresAt: { lt: new Date() } } });
 
-    const quoteRecords = validatedServiceTypes.data.flatMap((type) => {
+    const quoteRecords = organizationId && quoteScope ? validatedServiceTypes.data.flatMap((type) => {
       const calculated = quoteMobilityFare(type, route.distanceMeters, route.durationSeconds);
       if (!calculated) return [];
       const quoteId = "mobility-fare-quote:" + randomUUID();
@@ -131,8 +145,8 @@ export async function GET(request: Request) {
         type, calculated, quoteId, expiresAt, snapshot,
         requestHash: createHash("sha256").update(JSON.stringify(snapshot)).digest("hex"),
       }];
-    });
-    if (quoteRecords.length) {
+    }) : [];
+    if (quoteRecords.length && quoteScope) {
       await prisma.idempotencyRecord.createMany({
         data: quoteRecords.map(({ quoteId, expiresAt, snapshot, requestHash }) => ({
           key: quoteId,
