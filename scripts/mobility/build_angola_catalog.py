@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Build a reviewed-candidate Angola Mobility catalogue from an OSM GeoJSON export."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from shapely.geometry import Point, shape
+
+PROVINCES = {
+    "cabinda": "Cabinda",
+    "zaire": "Zaire",
+    "uige": "Uíge",
+    "bengo": "Bengo",
+    "luanda": "Luanda",
+    "icolo e bengo": "Icolo e Bengo",
+    "cuanza norte": "Cuanza-Norte",
+    "cuanza sul": "Cuanza-Sul",
+    "malanje": "Malanje",
+    "lunda norte": "Lunda-Norte",
+    "lunda sul": "Lunda-Sul",
+    "moxico": "Moxico",
+    "bie": "Bié",
+    "huambo": "Huambo",
+    "benguela": "Benguela",
+    "namibe": "Namibe",
+    "huila": "Huíla",
+    "cunene": "Cunene",
+    "cubango": "Cubango",
+    "moxico leste": "Moxico Leste",
+    "cuando": "Cuando",
+}
+
+PLACE_CATEGORIES = {
+    "city": "CITY",
+    "town": "TOWN",
+    "village": "VILLAGE",
+    "hamlet": "VILLAGE",
+    "isolated_dwelling": "VILLAGE",
+    "suburb": "NEIGHBOURHOOD",
+    "neighbourhood": "NEIGHBOURHOOD",
+    "quarter": "NEIGHBOURHOOD",
+}
+AMENITY_CATEGORIES = {
+    "hospital": "HOSPITAL",
+    "clinic": "CLINIC",
+    "doctors": "CLINIC",
+    "pharmacy": "PHARMACY",
+    "school": "SCHOOL",
+    "university": "SCHOOL",
+    "college": "SCHOOL",
+    "bank": "BANK",
+    "atm": "ATM",
+    "police": "POLICE_STATION",
+    "fire_station": "EMERGENCY_SERVICE",
+    "post_office": "POST_OFFICE",
+    "bus_station": "TRANSPORT_HUB",
+    "marketplace": "MARKET",
+    "fuel": "FUEL_STATION",
+    "restaurant": "RESTAURANT",
+    "cafe": "CAFE",
+}
+OTHER_CATEGORIES = {
+    ("shop", "mall"): "SHOPPING_CENTRE",
+    ("shop", "supermarket"): "SUPERMARKET",
+    ("tourism", "hotel"): "HOTEL",
+    ("tourism", "attraction"): "ATTRACTION",
+    ("aeroway", "aerodrome"): "AIRPORT",
+    ("railway", "station"): "RAILWAY_STATION",
+}
+ALIAS_TAGS = ("alt_name", "short_name", "loc_name", "official_name", "old_name", "name:en", "name:fr")
+
+
+def normalize(value: str) -> str:
+    import unicodedata
+    value = unicodedata.normalize("NFD", value)
+    value = "".join(ch for ch in value if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^a-z0-9 ]", " ", value.lower())
+    .strip()
+
+
+def canonical_province(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    candidate = re.sub(r"^provincia\s+(de\s+)?", "", value.strip(), flags=re.I)
+    return PROVINCES.get(re.sub(r"\s+", " ", normalize(candidate)).strip())
+
+
+def feature_category(tags: dict[str, Any]) -> str | None:
+    place = str(tags.get("place", "")).lower()
+    if place in PLACE_CATEGORIES:
+        return PLACE_CATEGORIES[place]
+    amenity = str(tags.get("amenity", "")).lower()
+    if amenity in AMENITY_CATEGORIES:
+        return AMENITY_CATEGORIES[amenity]
+    for (key, value), category in OTHER_CATEGORIES.items():
+        if str(tags.get(key, "")).lower() == value:
+            return category
+    return None
+
+
+def feature_point(feature: dict[str, Any]):
+    geometry_data = feature.get("geometry")
+    if not geometry_data:
+        return None
+    try:
+        geometry = shape(geometry_data)
+    except Exception:
+        return None
+    if geometry.is_empty:
+        return None
+    if geometry.geom_type == "Point":
+        return geometry
+    if geometry.geom_type in ("Polygon", "MultiPolygon"):
+        return geometry.representative_point()
+    return None
+
+
+def build_catalog(
+    feature_collection: dict[str, Any],
+    boundary_data: dict[str, Any],
+    curated: list[dict[str, Any]],
+    snapshot_timestamp: str,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    boundary = shape(boundary_data)
+    records: list[dict[str, Any]] = []
+    source_refs: set[str] = set()
+    keys: set[tuple[str, str]] = set()
+
+    def add_record(record: dict[str, Any], curated_record: bool = False) -> bool:
+        name = record.get("name")
+        if not isinstance(name, str) or not name.strip():
+            return False
+        normalized_name = normalize(name).strip()
+        if not normalized_name:
+            return False
+        municipality = record.get("municipality") or ""
+        dedupe_key = (normalized_name, normalize(str(municipality)).strip())
+        source_ref = record.get("sourceRef")
+        if not isinstance(source_ref, str) or not re.fullmatch(r"osm:(node|way|relation)/\d+", source_ref):
+            return False
+        if source_ref in source_refs or dedupe_key in keys:
+            return False
+        item = {
+            "name": name.strip(),
+            "aliases": record.get("aliases", [])[:20],
+            "countryCode": "AO",
+            "province": record.get("province"),
+            "municipality": record.get("municipality"),
+            "category": record.get("category") or "PLACE",
+            "latitude": float(record["latitude"]),
+            "longitude": float(record["longitude"]),
+            "source": "OPENSTREETMAP",
+            "sourceRef": source_ref,
+            "verifiedAt": record.get("verifiedAt") or snapshot_timestamp,
+        }
+        records.append(item)
+        source_refs.add(source_ref)
+        keys.add(dedupe_key)
+        return True
+
+    # Keep manually curated entries as the first-choice version of an OSM object.
+    for item in curated:
+        add_record(item, curated_record=True)
+
+    source_features = feature_collection.get("features", [])
+    inside_count = 0
+    rejected_outside = 0
+    rejected_unusable = 0
+    for feature in source_features:
+        properties = feature.get("properties") or {}
+        tags = {key: value for key, value in properties.items() if not str(key).startswith("@")}
+        category = feature_category(tags)
+        if not category:
+            continue
+        point = feature_point(feature)
+        if point is None:
+            rejected_unusable += 1
+            continue
+        if not boundary.covers(point):
+            rejected_outside += 1
+            continue
+        inside_count += 1
+
+        object_type = properties.get("@type")
+        object_id = properties.get("@id")
+        if object_type not in ("node", "way", "relation") or object_id is None:
+            rejected_unusable += 1
+            continue
+        name = tags.get("name:pt") or tags.get("name") or tags.get("official_name")
+        if not isinstance(name, str) or not name.strip():
+            rejected_unusable += 1
+            continue
+        aliases: list[str] = []
+        for key in ALIAS_TAGS:
+            raw = tags.get(key)
+            if isinstance(raw, str):
+                aliases.extend(part.strip() for part in raw.split(";") if part.strip())
+        aliases = list(dict.fromkeys(alias for alias in aliases if normalize(alias).strip() != normalize(name).strip()))[:20]
+
+        province = canonical_province(tags.get("addr:province"))
+        municipality = tags.get("addr:municipality")
+        if not isinstance(municipality, str) or not municipality.strip() or not province:
+            municipality = None
+        else:
+            municipality = municipality.strip()[:120]
+
+        add_record({
+            "name": name.strip()[:180],
+            "aliases": aliases,
+            "province": province,
+            "municipality": municipality,
+            "category": category,
+            "latitude": point.y,
+            "longitude": point.x,
+            "sourceRef": f"osm:{object_type}/{object_id}",
+            "verifiedAt": snapshot_timestamp,
+        })
+
+    records.sort(key=lambda item: (
+        item.get("province") is None,
+        item.get("municipality") is None,
+        item["category"],
+        normalize(item["name"]),
+    ))
+    counts_by_category = dict(sorted(Counter(item["category"] for item in records).items()))
+    counts_by_province = dict(sorted(Counter(item["province"] or "UNASSIGNED" for item in records).items()))
+    report = {
+        "countryCode": "AO",
+        "source": "Geofabrik Angola OpenStreetMap extract",
+        "snapshotTimestamp": snapshot_timestamp,
+        "sourceFeatureCount": len(source_features),
+        "eligibleFeaturesInsideAngola": inside_count,
+        "rejectedOutsideAngola": rejected_outside,
+        "rejectedUnusableGeometryOrMetadata": rejected_unusable,
+        "finalRecordCount": len(records),
+        "recordsByCategory": counts_by_category,
+        "recordsByProvince": counts_by_province,
+        "recordsWithoutProvince": sum(1 for item in records if not item.get("province")),
+        "recordsWithoutMunicipality": sum(1 for item in records if not item.get("municipality")),
+        "limitations": [
+            "Province and municipality are populated only from explicit OSM addr tags; no old administrative boundaries are used to infer the 2025 division.",
+            "Coordinates are OSM map features, not field-surveyed pickup entrances.",
+            "The national polygon is a generalized cartographic filter, not a legal cadastral boundary.",
+            "This is a candidate catalogue. It is not automatically imported into the production database.",
+        ],
+    }
+    return records, report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--geojson", required=True)
+    parser.add_argument("--boundary", required=True)
+    parser.add_argument("--curated", required=True)
+    parser.add_argument("--snapshot-timestamp", required=True)
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--report", required=True)
+    args = parser.parse_args()
+
+    timestamp = args.snapshot_timestamp
+    try:
+        parsed = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            raise ValueError("timestamp must include timezone")
+    except ValueError as error:
+        raise SystemExit(f"Invalid source snapshot timestamp: {error}")
+
+    with open(args.geojson, encoding="utf-8") as stream:
+        features = json.load(stream)
+    with open(args.boundary, encoding="utf-8") as stream:
+        boundary = json.load(stream)
+    with open(args.curated, encoding="utf-8") as stream:
+        curated = json.load(stream)
+
+    records, report = build_catalog(features, boundary, curated, timestamp)
+    if len(records) < len(curated):
+        raise SystemExit("Generated catalogue unexpectedly lost curated records.")
+    if len(records) > 50_000:
+        raise SystemExit(f"Refusing to write unusually large catalogue ({len(records)} records).")
+
+    output = Path(args.output)
+    report_path = Path(args.report)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    size_mb = output.stat().st_size / (1024 * 1024)
+    if size_mb > 15:
+        output.unlink(missing_ok=True)
+        report_path.unlink(missing_ok=True)
+        raise SystemExit(f"Refusing to commit catalogue larger than 15 MB ({size_mb:.1f} MB).")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
