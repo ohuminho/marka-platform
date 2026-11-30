@@ -14,13 +14,20 @@ async function main(): Promise<void> {
 
   // Every mobile panel state must reserve the same vertical space in the map.
   for (const [panelHeight, mapGap] of [
-    ["28dvh,240px", "bottom-[min(28dvh,240px)]"],
     ["34dvh,320px", "bottom-[min(34dvh,320px)]"],
     ["72dvh,680px", "bottom-[min(72dvh,680px)]"],
   ]) {
     assert.ok(source.includes(mapGap), `Map viewport must reserve space for panel state ${panelHeight}`);
     assert.ok(source.includes(`max-h-[min(${panelHeight})]`), `Panel and map reservation must stay aligned for ${panelHeight}`);
   }
+
+  // Map-pick mode must collapse to a short, usable status strip.
+  assert.match(source, /mapPickMode\s*\?\s*"bottom-\[76px\] sm:bottom-\[88px\]/);
+  assert.match(source, /mapPickMode \? "max-h-\[76px\] overflow-hidden/);
+  assert.match(source, /mapPickMode \? "mb-0 h-4" : "mb-4 h-7"/);
+  assert.match(source, /Cancelar selecção no mapa/);
+  assert.match(source, /setSheetMinimized\(next !== null\)/);
+  assert.match(source, /setSheetMinimized\(false\);\s*setSheetExpanded\(false\);\s*setRoute\(null\)/);
 
   // Manual minimization must leave only the compact panel handle/header visible.
   assert.match(source, /sheetMinimized \? "bottom-\[104px\] sm:bottom-\[116px\]/);
