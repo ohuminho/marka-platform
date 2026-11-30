@@ -1,0 +1,112 @@
+name: MARKA Mobility Angola Catalogue
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/mobility-catalog-refresh.yml"
+      - "scripts/mobility/**"
+      - "src/core/geo/angola-boundary.json"
+      - "prisma/data/mobility-landmarks-angola-luanda.json"
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: marka-mobility-angola-catalogue
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-national-candidate-catalogue:
+    name: Extract and validate Angola OSM places
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install Osmium Tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install geometry dependency
+        run: python -m pip install --disable-pip-version-check "shapely==2.1.2"
+
+      - name: Download current Angola OSM extract and replication state
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://download.geofabrik.de/africa/angola-latest.osm.pbf \
+            --output /tmp/angola-latest.osm.pbf
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://download.geofabrik.de/africa/angola-updates/state.txt \
+            --output /tmp/angola-state.txt
+          grep -E '^timestamp=' /tmp/angola-state.txt
+          echo "OSM_PBF_BYTES=$(stat -c%s /tmp/angola-latest.osm.pbf)" >> "$GITHUB_ENV"
+
+      - name: Extract named places and useful mobility POIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          osmium tags-filter --overwrite \
+            -o /tmp/angola-mobility.osm.pbf \
+            /tmp/angola-latest.osm.pbf \
+            nwr/place=city,town,village,hamlet,isolated_dwelling,suburb,neighbourhood,quarter \
+            nwr/amenity=hospital,clinic,doctors,pharmacy,school,university,college,bank,atm,police,fire_station,post_office,bus_station,marketplace,fuel,restaurant,cafe \
+            nwr/shop=mall,supermarket \
+            nwr/tourism=hotel,attraction \
+            nwr/aeroway=aerodrome \
+            nwr/railway=station
+          osmium export -a type,id \
+            --overwrite \
+            -o /tmp/angola-mobility.geojson \
+            /tmp/angola-mobility.osm.pbf
+
+      - name: Build candidate catalogue inside the Angola national polygon
+        shell: bash
+        run: |
+          set -euo pipefail
+          snapshot="$(sed -n 's/^timestamp=//p' /tmp/angola-state.txt | head -n1)"
+          test -n "$snapshot"
+          python scripts/mobility/build_angola_catalog.py \
+            --geojson /tmp/angola-mobility.geojson \
+            --boundary src/core/geo/angola-boundary.json \
+            --curated prisma/data/mobility-landmarks-angola-luanda.json \
+            --snapshot-timestamp "$snapshot" \
+            --output prisma/data/mobility-landmarks-angola-national.json \
+            --report prisma/data/mobility-landmarks-angola-national.report.json
+
+      - name: Test catalogue builder
+        run: python scripts/mobility/test_build_angola_catalog.py
+
+      - name: Validate generated records against MARKA import rules
+        run: |
+          npm ci
+          npx prisma generate
+          npm run mobility:landmarks:import -- ./prisma/data/mobility-landmarks-angola-national.json --dry-run
+
+      - name: Commit refreshed candidate catalogue
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prisma/data/mobility-landmarks-angola-national.json prisma/data/mobility-landmarks-angola-national.report.json
+          if git diff --cached --quiet; then
+            echo "The national candidate catalogue is unchanged."
+            exit 0
+          fi
+          git commit -m "data(mobility): refresh Angola national OSM candidate catalogue"
+          git push origin main
