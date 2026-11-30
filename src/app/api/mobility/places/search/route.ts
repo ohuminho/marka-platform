@@ -5,6 +5,7 @@ import { AuthConfig } from "@/core/authentication/auth.config";
 import { reserveApiRequest } from "@/core/security/api-rate-limit";
 import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
+import { isPointInsideAngola } from "@/core/geo/is-point-inside-angola";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -146,8 +147,10 @@ export async function GET(request: NextRequest) {
           const properties = feature.properties ?? {};
           if (!coordinates || !Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) return [];
           const [lon, lat] = coordinates;
-          // Keep results geographically inside Angola, including records without a country property.
-          if (lat < -18.1 || lat > -4.3 || lon < 11.4 || lon > 24.1) return [];
+          // Enforce the national outline, including the Cabinda exclave.
+          // Photon features without country metadata are accepted only when their
+          // coordinates are actually inside the Angola polygon.
+          if (!isPointInsideAngola(lon, lat)) return [];
           const country = typeof properties.country === "string" ? properties.country : "";
           if (country && !/angola/i.test(country)) return [];
           const label = [
