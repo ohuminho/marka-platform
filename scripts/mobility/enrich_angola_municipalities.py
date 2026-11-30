@@ -77,6 +77,11 @@ def prepare_municipality_polygons(
         if geometry.is_empty or geometry.geom_type not in ("Polygon", "MultiPolygon") or not geometry.is_valid:
             invalid.append((source_province, source_municipality, "empty, invalid or non-polygon geometry"))
             continue
+        min_x, min_y, max_x, max_y = geometry.bounds
+        if min_x < -180 or max_x > 180 or min_y < -90 or max_y > 90:
+            raise ValueError(
+                "Municipality polygons are not in WGS84 longitude/latitude despite the outSR=4326 request."
+            )
         pairs.add(key)
         polygons.append((geometry, canonical[0], canonical[1]))
 
