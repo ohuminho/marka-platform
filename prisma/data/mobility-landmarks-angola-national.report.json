@@ -8,7 +8,7 @@
   "rejectedUnusableGeometryOrMetadata": 8443,
   "finalRecordCount": 6904,
   "recordsByCategory": {
-    "AIRPORT": 80,
+    "AERODROME": 80,
     "ATM": 9,
     "ATTRACTION": 83,
     "BANK": 226,
@@ -93,5 +93,7 @@
     "Coordinates are OSM map features, not field-surveyed pickup entrances.",
     "The national polygon is a generalized cartographic filter, not a legal cadastral boundary.",
     "This is a candidate catalogue. It is not automatically imported into the production database."
-  ]
+  ],
+  "snapshotAgeDays": 0.76,
+  "maximumAllowedSnapshotAgeDays": 30
 }
