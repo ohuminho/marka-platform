@@ -6,31 +6,31 @@
   "eligibleFeaturesInsideAngola": 13106,
   "rejectedOutsideAngola": 453,
   "rejectedUnusableGeometryOrMetadata": 8443,
-  "finalRecordCount": 6925,
+  "finalRecordCount": 6904,
   "recordsByCategory": {
     "AERODROME": 80,
     "ATM": 9,
     "ATTRACTION": 83,
-    "BANK": 238,
-    "CAFE": 51,
+    "BANK": 235,
+    "CAFE": 50,
     "CITY": 20,
     "CLINIC": 157,
     "EMERGENCY_SERVICE": 14,
-    "FUEL_STATION": 142,
+    "FUEL_STATION": 141,
     "GOVERNMENT_OFFICE": 1,
     "HOSPITAL": 220,
-    "HOTEL": 229,
+    "HOTEL": 227,
     "MARKET": 81,
     "NEIGHBOURHOOD": 378,
     "OFFICE": 3,
-    "PHARMACY": 271,
-    "POLICE_STATION": 119,
+    "PHARMACY": 270,
+    "POLICE_STATION": 118,
     "POST_OFFICE": 10,
     "RAILWAY_STATION": 110,
-    "RESTAURANT": 532,
-    "SCHOOL": 888,
-    "SHOPPING_CENTRE": 25,
-    "SUPERMARKET": 150,
+    "RESTAURANT": 529,
+    "SCHOOL": 881,
+    "SHOPPING_CENTRE": 24,
+    "SUPERMARKET": 149,
     "TOWN": 134,
     "TRANSPORT_HUB": 57,
     "VILLAGE": 2923
@@ -95,11 +95,146 @@
     "Coordinates are OSM map features, not field-surveyed pickup entrances.",
     "The national polygon is a generalized cartographic filter, not a legal cadastral boundary.",
     "This is a candidate catalogue. It is not automatically imported into the production database.",
+    "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search.",
     "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search."
   ],
   "snapshotAgeDays": 1.01,
   "maximumAllowedSnapshotAgeDays": 30,
   "municipalitySpatialJoin": {
+    "source": "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0",
+    "sourceDescription": "Nova DPA municipal polygon layer; source metadata states it is based on the 5 September 2024 Official Gazette.",
+    "sourceFeatureCount": 137,
+    "legalMunicipalityCount": 137,
+    "scopeProvinces": [
+      "Benguela",
+      "Cuanza-Sul",
+      "Huambo",
+      "Huíla",
+      "Icolo e Bengo",
+      "Luanda",
+      "Malanje"
+    ],
+    "assignmentMethod": "WGS84 point-in-polygon; only a single unambiguous covering municipality is accepted.",
+    "conflictPolicy": "A unique current-DPA polygon match is authoritative; previous OSM province/municipality tags are retained as normalized aliases and the correction is recorded in the audit.",
+    "outside_municipal_polygons": 2448,
+    "already_assigned": 4456,
+    "repaired_source_geometries": 3,
+    "duplicates_merged_for_database_uniqueness": 0,
+    "administrative_conflict_examples": []
+  },
+  "municipalityCoverageByProvince": {
+    "Bengo": {
+      "total": 84,
+      "withMunicipality": 3,
+      "withoutMunicipality": 81
+    },
+    "Benguela": {
+      "total": 346,
+      "withMunicipality": 345,
+      "withoutMunicipality": 1
+    },
+    "Bié": {
+      "total": 156,
+      "withMunicipality": 16,
+      "withoutMunicipality": 140
+    },
+    "Cabinda": {
+      "total": 184,
+      "withMunicipality": 25,
+      "withoutMunicipality": 159
+    },
+    "Cuando": {
+      "total": 19,
+      "withMunicipality": 0,
+      "withoutMunicipality": 19
+    },
+    "Cuanza-Norte": {
+      "total": 210,
+      "withMunicipality": 1,
+      "withoutMunicipality": 209
+    },
+    "Cuanza-Sul": {
+      "total": 521,
+      "withMunicipality": 521,
+      "withoutMunicipality": 0
+    },
+    "Cubango": {
+      "total": 102,
+      "withMunicipality": 1,
+      "withoutMunicipality": 101
+    },
+    "Cunene": {
+      "total": 113,
+      "withMunicipality": 1,
+      "withoutMunicipality": 112
+    },
+    "Huambo": {
+      "total": 443,
+      "withMunicipality": 443,
+      "withoutMunicipality": 0
+    },
+    "Huíla": {
+      "total": 1082,
+      "withMunicipality": 1081,
+      "withoutMunicipality": 1
+    },
+    "Icolo e Bengo": {
+      "total": 158,
+      "withMunicipality": 158,
+      "withoutMunicipality": 0
+    },
+    "Luanda": {
+      "total": 1467,
+      "withMunicipality": 1467,
+      "withoutMunicipality": 0
+    },
+    "Lunda-Norte": {
+      "total": 219,
+      "withMunicipality": 1,
+      "withoutMunicipality": 218
+    },
+    "Lunda-Sul": {
+      "total": 101,
+      "withMunicipality": 1,
+      "withoutMunicipality": 100
+    },
+    "Malanje": {
+      "total": 441,
+      "withMunicipality": 441,
+      "withoutMunicipality": 0
+    },
+    "Moxico": {
+      "total": 177,
+      "withMunicipality": 0,
+      "withoutMunicipality": 177
+    },
+    "Moxico Leste": {
+      "total": 62,
+      "withMunicipality": 1,
+      "withoutMunicipality": 61
+    },
+    "Namibe": {
+      "total": 338,
+      "withMunicipality": 142,
+      "withoutMunicipality": 196
+    },
+    "UNASSIGNED": {
+      "total": 6,
+      "withMunicipality": 0,
+      "withoutMunicipality": 6
+    },
+    "Uíge": {
+      "total": 523,
+      "withMunicipality": 16,
+      "withoutMunicipality": 507
+    },
+    "Zaire": {
+      "total": 152,
+      "withMunicipality": 15,
+      "withoutMunicipality": 137
+    }
+  },
+  "municipalitySpatialJoinInitialRun": {
     "source": "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0",
     "sourceDescription": "Nova DPA municipal polygon layer; source metadata states it is based on the 5 September 2024 Official Gazette.",
     "sourceFeatureCount": 137,
@@ -260,116 +395,22 @@
       }
     ]
   },
-  "municipalityCoverageByProvince": {
-    "Bengo": {
-      "total": 84,
-      "withMunicipality": 3,
-      "withoutMunicipality": 81
+  "preMunicipalityDedupeRecordCount": 6925,
+  "unresolvedPriorityMunicipalityCount": 2,
+  "unresolvedPriorityMunicipalityExamples": [
+    {
+      "name": "Portas do Mar",
+      "sourceRef": "osm:way/191354993",
+      "province": "Benguela",
+      "latitude": -12.340397450000001,
+      "longitude": 13.55388483876721
     },
-    "Benguela": {
-      "total": 346,
-      "withMunicipality": 345,
-      "withoutMunicipality": 1
-    },
-    "Bié": {
-      "total": 156,
-      "withMunicipality": 16,
-      "withoutMunicipality": 140
-    },
-    "Cabinda": {
-      "total": 184,
-      "withMunicipality": 25,
-      "withoutMunicipality": 159
-    },
-    "Cuando": {
-      "total": 19,
-      "withMunicipality": 0,
-      "withoutMunicipality": 19
-    },
-    "Cuanza-Norte": {
-      "total": 210,
-      "withMunicipality": 1,
-      "withoutMunicipality": 209
-    },
-    "Cuanza-Sul": {
-      "total": 521,
-      "withMunicipality": 521,
-      "withoutMunicipality": 0
-    },
-    "Cubango": {
-      "total": 102,
-      "withMunicipality": 1,
-      "withoutMunicipality": 101
-    },
-    "Cunene": {
-      "total": 113,
-      "withMunicipality": 1,
-      "withoutMunicipality": 112
-    },
-    "Huambo": {
-      "total": 443,
-      "withMunicipality": 443,
-      "withoutMunicipality": 0
-    },
-    "Huíla": {
-      "total": 1082,
-      "withMunicipality": 1081,
-      "withoutMunicipality": 1
-    },
-    "Icolo e Bengo": {
-      "total": 158,
-      "withMunicipality": 158,
-      "withoutMunicipality": 0
-    },
-    "Luanda": {
-      "total": 1467,
-      "withMunicipality": 1467,
-      "withoutMunicipality": 0
-    },
-    "Lunda-Norte": {
-      "total": 219,
-      "withMunicipality": 1,
-      "withoutMunicipality": 218
-    },
-    "Lunda-Sul": {
-      "total": 101,
-      "withMunicipality": 1,
-      "withoutMunicipality": 100
-    },
-    "Malanje": {
-      "total": 441,
-      "withMunicipality": 441,
-      "withoutMunicipality": 0
-    },
-    "Moxico": {
-      "total": 177,
-      "withMunicipality": 0,
-      "withoutMunicipality": 177
-    },
-    "Moxico Leste": {
-      "total": 62,
-      "withMunicipality": 1,
-      "withoutMunicipality": 61
-    },
-    "Namibe": {
-      "total": 338,
-      "withMunicipality": 142,
-      "withoutMunicipality": 196
-    },
-    "UNASSIGNED": {
-      "total": 6,
-      "withMunicipality": 0,
-      "withoutMunicipality": 6
-    },
-    "Uíge": {
-      "total": 523,
-      "withMunicipality": 16,
-      "withoutMunicipality": 507
-    },
-    "Zaire": {
-      "total": 152,
-      "withMunicipality": 15,
-      "withoutMunicipality": 137
+    {
+      "name": "Chela (Km 211)",
+      "sourceRef": "osm:node/2631795513",
+      "province": "Huíla",
+      "latitude": -14.7614168,
+      "longitude": 13.5053545
     }
-  }
+  ]
 }
