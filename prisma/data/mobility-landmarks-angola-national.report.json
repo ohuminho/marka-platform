@@ -6,17 +6,17 @@
   "eligibleFeaturesInsideAngola": 13106,
   "rejectedOutsideAngola": 453,
   "rejectedUnusableGeometryOrMetadata": 8443,
-  "finalRecordCount": 6904,
+  "finalRecordCount": 6901,
   "recordsByCategory": {
     "AERODROME": 80,
     "ATM": 9,
     "ATTRACTION": 83,
     "BANK": 235,
     "CAFE": 50,
-    "CITY": 20,
+    "CITY": 19,
     "CLINIC": 157,
     "EMERGENCY_SERVICE": 14,
-    "FUEL_STATION": 141,
+    "FUEL_STATION": 140,
     "GOVERNMENT_OFFICE": 1,
     "HOSPITAL": 220,
     "HOTEL": 227,
@@ -28,7 +28,7 @@
     "POST_OFFICE": 10,
     "RAILWAY_STATION": 110,
     "RESTAURANT": 529,
-    "SCHOOL": 881,
+    "SCHOOL": 880,
     "SHOPPING_CENTRE": 24,
     "SUPERMARKET": 149,
     "TOWN": 134,
@@ -46,7 +46,7 @@
     "Cubango": 102,
     "Cunene": 113,
     "Huambo": 443,
-    "Huíla": 1082,
+    "Huíla": 1081,
     "Icolo e Bengo": 158,
     "Luanda": 1467,
     "Lunda-Norte": 219,
@@ -54,7 +54,7 @@
     "Malanje": 441,
     "Moxico": 177,
     "Moxico Leste": 62,
-    "Namibe": 338,
+    "Namibe": 336,
     "UNASSIGNED": 6,
     "Uíge": 523,
     "Zaire": 152
@@ -86,178 +86,43 @@
   "currentProvinceBoundariesComplete": true,
   "provinceAssignmentMode": "ALL_21_BOUNDARIES",
   "municipalityReferenceCount": 326,
-  "recordsWithMunicipality": 4679,
+  "recordsWithMunicipality": 6891,
   "recordsWithoutProvince": 6,
-  "recordsWithoutMunicipality": 2225,
+  "recordsWithoutMunicipality": 10,
   "limitations": [
     "Province assignment uses stable admin-level-4 boundaries and split-province boundary pairs only when both sides of the 2025 split are present; the incomplete Luanda/Icolo e Bengo pair is not inferred.",
     "Municipality is assigned only when explicit OSM address/in-area tags match the 326-name legal reference list; unmatched municipality values remain null.",
     "Coordinates are OSM map features, not field-surveyed pickup entrances.",
     "The national polygon is a generalized cartographic filter, not a legal cadastral boundary.",
     "This is a candidate catalogue. It is not automatically imported into the production database.",
-    "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search.",
-    "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search.",
     "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search."
   ],
-  "snapshotAgeDays": 1.01,
+  "snapshotAgeDays": 1.02,
   "maximumAllowedSnapshotAgeDays": 30,
+  "preMunicipalityDedupeRecordCount": 6925,
   "municipalitySpatialJoin": {
     "source": "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0",
     "sourceDescription": "Nova DPA municipal polygon layer; source metadata states it is based on the 5 September 2024 Official Gazette.",
-    "sourceFeatureCount": 137,
-    "legalMunicipalityCount": 137,
-    "scopeProvinces": [
-      "Benguela",
-      "Cuanza-Sul",
-      "Huambo",
-      "Huíla",
-      "Icolo e Bengo",
-      "Luanda",
-      "Malanje"
-    ],
+    "sourceFeatureCount": 326,
+    "legalMunicipalityCount": 326,
+    "scopeProvinces": "ALL_21_PROVINCES",
     "assignmentMethod": "WGS84 point-in-polygon; only a single unambiguous covering municipality is accepted.",
     "conflictPolicy": "A unique current-DPA polygon match is authoritative; previous OSM province/municipality tags are retained as normalized aliases and the correction is recorded in the audit.",
-    "outside_municipal_polygons": 2448,
-    "already_assigned": 4456,
+    "already_assigned": 836,
+    "administrative_conflicts_corrected": 26,
+    "assigned": 6053,
+    "outside_municipal_polygons": 10,
     "repaired_source_geometries": 3,
-    "duplicates_merged_for_database_uniqueness": 0,
-    "administrative_conflict_examples": []
-  },
-  "municipalityCoverageByProvince": {
-    "Bengo": {
-      "total": 84,
-      "withMunicipality": 3,
-      "withoutMunicipality": 81
-    },
-    "Benguela": {
-      "total": 346,
-      "withMunicipality": 345,
-      "withoutMunicipality": 1
-    },
-    "Bié": {
-      "total": 156,
-      "withMunicipality": 16,
-      "withoutMunicipality": 140
-    },
-    "Cabinda": {
-      "total": 184,
-      "withMunicipality": 25,
-      "withoutMunicipality": 159
-    },
-    "Cuando": {
-      "total": 19,
-      "withMunicipality": 0,
-      "withoutMunicipality": 19
-    },
-    "Cuanza-Norte": {
-      "total": 210,
-      "withMunicipality": 1,
-      "withoutMunicipality": 209
-    },
-    "Cuanza-Sul": {
-      "total": 521,
-      "withMunicipality": 521,
-      "withoutMunicipality": 0
-    },
-    "Cubango": {
-      "total": 102,
-      "withMunicipality": 1,
-      "withoutMunicipality": 101
-    },
-    "Cunene": {
-      "total": 113,
-      "withMunicipality": 1,
-      "withoutMunicipality": 112
-    },
-    "Huambo": {
-      "total": 443,
-      "withMunicipality": 443,
-      "withoutMunicipality": 0
-    },
-    "Huíla": {
-      "total": 1082,
-      "withMunicipality": 1081,
-      "withoutMunicipality": 1
-    },
-    "Icolo e Bengo": {
-      "total": 158,
-      "withMunicipality": 158,
-      "withoutMunicipality": 0
-    },
-    "Luanda": {
-      "total": 1467,
-      "withMunicipality": 1467,
-      "withoutMunicipality": 0
-    },
-    "Lunda-Norte": {
-      "total": 219,
-      "withMunicipality": 1,
-      "withoutMunicipality": 218
-    },
-    "Lunda-Sul": {
-      "total": 101,
-      "withMunicipality": 1,
-      "withoutMunicipality": 100
-    },
-    "Malanje": {
-      "total": 441,
-      "withMunicipality": 441,
-      "withoutMunicipality": 0
-    },
-    "Moxico": {
-      "total": 177,
-      "withMunicipality": 0,
-      "withoutMunicipality": 177
-    },
-    "Moxico Leste": {
-      "total": 62,
-      "withMunicipality": 1,
-      "withoutMunicipality": 61
-    },
-    "Namibe": {
-      "total": 338,
-      "withMunicipality": 142,
-      "withoutMunicipality": 196
-    },
-    "UNASSIGNED": {
-      "total": 6,
-      "withMunicipality": 0,
-      "withoutMunicipality": 6
-    },
-    "Uíge": {
-      "total": 523,
-      "withMunicipality": 16,
-      "withoutMunicipality": 507
-    },
-    "Zaire": {
-      "total": 152,
-      "withMunicipality": 15,
-      "withoutMunicipality": 137
-    }
-  },
-  "municipalitySpatialJoinInitialRun": {
-    "source": "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0",
-    "sourceDescription": "Nova DPA municipal polygon layer; source metadata states it is based on the 5 September 2024 Official Gazette.",
-    "sourceFeatureCount": 137,
-    "legalMunicipalityCount": 137,
-    "scopeProvinces": [
-      "Benguela",
-      "Cuanza-Sul",
-      "Huambo",
-      "Huíla",
-      "Icolo e Bengo",
-      "Luanda",
-      "Malanje"
-    ],
-    "assignmentMethod": "WGS84 point-in-polygon; only a single unambiguous covering municipality is accepted.",
-    "conflictPolicy": "A unique current-DPA polygon match is authoritative; previous OSM province/municipality tags are retained as normalized aliases and the correction is recorded in the audit.",
-    "outside_municipal_polygons": 2448,
-    "already_assigned": 621,
-    "administrative_conflicts_corrected": 17,
-    "assigned": 3839,
-    "repaired_source_geometries": 3,
-    "duplicates_merged_for_database_uniqueness": 21,
+    "duplicates_merged_for_database_uniqueness": 24,
     "administrative_conflict_examples": [
+      {
+        "name": "Banco BFA",
+        "sourceRef": "osm:way/1492944699",
+        "previousProvince": "Cabinda",
+        "currentProvince": "Cabinda",
+        "previousMunicipality": "Cabinda",
+        "currentMunicipality": "Liambo"
+      },
       {
         "name": "Banco Sol",
         "sourceRef": "osm:way/1053081549",
@@ -289,6 +154,22 @@
         "currentProvince": "Huíla",
         "previousMunicipality": "Humpata",
         "currentMunicipality": "Palanca"
+      },
+      {
+        "name": "Hospital Santa Catarina",
+        "sourceRef": "osm:node/13680405900",
+        "previousProvince": "Cabinda",
+        "currentProvince": "Cabinda",
+        "previousMunicipality": "Cabinda",
+        "currentMunicipality": "Ngoio"
+      },
+      {
+        "name": "Mercado de São Pedro",
+        "sourceRef": "osm:way/1492918557",
+        "previousProvince": "Cabinda",
+        "currentProvince": "Cabinda",
+        "previousMunicipality": "Cabinda",
+        "currentMunicipality": "Ngoio"
       },
       {
         "name": "Praça do 4 de Abril",
@@ -323,12 +204,36 @@
         "currentMunicipality": "Quêssua"
       },
       {
+        "name": "Colégio Apolónia",
+        "sourceRef": "osm:way/1492944698",
+        "previousProvince": "Cabinda",
+        "currentProvince": "Cabinda",
+        "previousMunicipality": "Cabinda",
+        "currentMunicipality": "Liambo"
+      },
+      {
         "name": "Complexo Escolar dos Navegantes",
         "sourceRef": "osm:way/1122851266",
         "previousProvince": "Benguela",
         "currentProvince": "Benguela",
         "previousMunicipality": "Benguela",
         "currentMunicipality": "Navegantes"
+      },
+      {
+        "name": "Complexo Escolar Privado Campos de Flores",
+        "sourceRef": "osm:way/1492944700",
+        "previousProvince": "Cabinda",
+        "currentProvince": "Cabinda",
+        "previousMunicipality": "Cabinda",
+        "currentMunicipality": "Liambo"
+      },
+      {
+        "name": "Escola Bencon",
+        "sourceRef": "osm:node/5375271467",
+        "previousProvince": "Cabinda",
+        "currentProvince": "Cabinda",
+        "previousMunicipality": "Cabinda",
+        "currentMunicipality": "Liambo"
       },
       {
         "name": "Escola Primária da Bela Vista",
@@ -355,6 +260,22 @@
         "currentMunicipality": "Porto Amboím"
       },
       {
+        "name": "Instituto Politécnico Privado Padre Builo",
+        "sourceRef": "osm:way/1491742756",
+        "previousProvince": "Cabinda",
+        "currentProvince": "Cabinda",
+        "previousMunicipality": "Cabinda",
+        "currentMunicipality": "Liambo"
+      },
+      {
+        "name": "INSTITUTO SUPERIOR POLITÉCNICO DE CABINDA (ISPCAB",
+        "sourceRef": "osm:way/1492944701",
+        "previousProvince": "Cabinda",
+        "currentProvince": "Cabinda",
+        "previousMunicipality": "Cabinda",
+        "currentMunicipality": "Liambo"
+      },
+      {
         "name": "ISPOCAB Navegantes",
         "sourceRef": "osm:way/1180396620",
         "previousProvince": "Benguela",
@@ -379,6 +300,14 @@
         "currentMunicipality": "Navegantes"
       },
       {
+        "name": "Chela (Km 211)",
+        "sourceRef": "osm:node/2631795513",
+        "previousProvince": "Huíla",
+        "currentProvince": "Namibe",
+        "previousMunicipality": null,
+        "currentMunicipality": "Bibala"
+      },
+      {
         "name": "Alto Chama",
         "sourceRef": "osm:node/2159730322",
         "previousProvince": "Cuanza-Norte",
@@ -396,22 +325,118 @@
       }
     ]
   },
-  "preMunicipalityDedupeRecordCount": 6925,
-  "unresolvedPriorityMunicipalityCount": 2,
-  "unresolvedPriorityMunicipalityExamples": [
-    {
-      "name": "Portas do Mar",
-      "sourceRef": "osm:way/191354993",
-      "province": "Benguela",
-      "latitude": -12.340397450000001,
-      "longitude": 13.55388483876721
+  "municipalityCoverageByProvince": {
+    "Bengo": {
+      "total": 84,
+      "withMunicipality": 84,
+      "withoutMunicipality": 0
     },
-    {
-      "name": "Chela (Km 211)",
-      "sourceRef": "osm:node/2631795513",
-      "province": "Huíla",
-      "latitude": -14.7614168,
-      "longitude": 13.5053545
+    "Benguela": {
+      "total": 346,
+      "withMunicipality": 345,
+      "withoutMunicipality": 1
+    },
+    "Bié": {
+      "total": 156,
+      "withMunicipality": 156,
+      "withoutMunicipality": 0
+    },
+    "Cabinda": {
+      "total": 184,
+      "withMunicipality": 184,
+      "withoutMunicipality": 0
+    },
+    "Cuando": {
+      "total": 19,
+      "withMunicipality": 19,
+      "withoutMunicipality": 0
+    },
+    "Cuanza-Norte": {
+      "total": 210,
+      "withMunicipality": 210,
+      "withoutMunicipality": 0
+    },
+    "Cuanza-Sul": {
+      "total": 521,
+      "withMunicipality": 521,
+      "withoutMunicipality": 0
+    },
+    "Cubango": {
+      "total": 102,
+      "withMunicipality": 102,
+      "withoutMunicipality": 0
+    },
+    "Cunene": {
+      "total": 113,
+      "withMunicipality": 113,
+      "withoutMunicipality": 0
+    },
+    "Huambo": {
+      "total": 443,
+      "withMunicipality": 443,
+      "withoutMunicipality": 0
+    },
+    "Huíla": {
+      "total": 1081,
+      "withMunicipality": 1081,
+      "withoutMunicipality": 0
+    },
+    "Icolo e Bengo": {
+      "total": 158,
+      "withMunicipality": 158,
+      "withoutMunicipality": 0
+    },
+    "Luanda": {
+      "total": 1467,
+      "withMunicipality": 1467,
+      "withoutMunicipality": 0
+    },
+    "Lunda-Norte": {
+      "total": 219,
+      "withMunicipality": 219,
+      "withoutMunicipality": 0
+    },
+    "Lunda-Sul": {
+      "total": 101,
+      "withMunicipality": 101,
+      "withoutMunicipality": 0
+    },
+    "Malanje": {
+      "total": 441,
+      "withMunicipality": 441,
+      "withoutMunicipality": 0
+    },
+    "Moxico": {
+      "total": 177,
+      "withMunicipality": 177,
+      "withoutMunicipality": 0
+    },
+    "Moxico Leste": {
+      "total": 62,
+      "withMunicipality": 62,
+      "withoutMunicipality": 0
+    },
+    "Namibe": {
+      "total": 336,
+      "withMunicipality": 333,
+      "withoutMunicipality": 3
+    },
+    "UNASSIGNED": {
+      "total": 6,
+      "withMunicipality": 0,
+      "withoutMunicipality": 6
+    },
+    "Uíge": {
+      "total": 523,
+      "withMunicipality": 523,
+      "withoutMunicipality": 0
+    },
+    "Zaire": {
+      "total": 152,
+      "withMunicipality": 152,
+      "withoutMunicipality": 0
     }
-  ]
+  },
+  "unresolvedPriorityMunicipalityCount": 0,
+  "unresolvedPriorityMunicipalityExamples": []
 }
