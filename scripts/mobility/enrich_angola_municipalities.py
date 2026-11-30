@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Spatially enrich MARKA Angola candidate landmarks with current municipality polygons.
 
-Boundary source is validated against the current 326-municipality legal reference.
+Boundary source is validated against the current legal municipality reference; this initial run is limited to seven priority provinces.
 """
 from __future__ import annotations
 
