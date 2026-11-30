@@ -8,6 +8,7 @@ import {
 
 import { mobilityLifecycleService } from "@/services/mobility/orchestration/mobility-lifecycle.service";
 import type { MobilitySafetyMode } from "@/services/mobility/orchestration/mobility-lifecycle.types";
+import { MobilityDomainError } from "@/services/mobility/errors/mobility-domain.error";
 
 import {
   MobilityRideService,
@@ -321,22 +322,19 @@ export async function POST(
       error,
     );
 
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Unable to create Mobility ride.";
+    const message = error instanceof Error ? error.message : "Unable to create Mobility ride.";
+    const code = error instanceof MobilityDomainError ? error.code : "MOBILITY_RIDE_CREATION_FAILED";
+    const conflictCodes = new Set([
+      "MOBILITY_FARE_QUOTE_REQUIRED",
+      "MOBILITY_FARE_QUOTE_INVALID",
+      "IDEMPOTENCY_PAYLOAD_MISMATCH",
+      "IDEMPOTENCY_OPERATION_IN_PROGRESS",
+      "RIDER_HAS_ACTIVE_RIDE",
+    ]);
 
     return NextResponse.json(
-      {
-        message:
-          message ||
-          "Unable to create Mobility ride.",
-        code:
-          "MOBILITY_RIDE_CREATION_FAILED",
-      },
-      {
-        status: 400,
-      },
+      { message: message || "Unable to create Mobility ride.", code },
+      { status: conflictCodes.has(code) ? 409 : 400 },
     );
   }
 }
