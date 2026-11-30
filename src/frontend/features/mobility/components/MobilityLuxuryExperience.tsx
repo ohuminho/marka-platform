@@ -756,7 +756,7 @@ export default function MobilityLuxuryExperience() {
         className={
           "absolute inset-x-0 top-0 z-0 transition-[bottom,right] duration-300 " +
           (mapPickMode
-            ? "bottom-[76px] sm:bottom-[88px] "
+            ? "bottom-[88px] sm:bottom-[100px] "
             : sheetMinimized
               ? "bottom-[104px] sm:bottom-[116px] "
               : sheetExpanded
@@ -845,7 +845,7 @@ export default function MobilityLuxuryExperience() {
       <form
         data-testid="mobility-request-panel"
         onSubmit={submit}
-        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (mapPickMode ? "max-h-[76px] overflow-hidden lg:max-h-[calc(100dvh-11rem)]" : sheetMinimized ? "max-h-[104px] overflow-hidden lg:max-h-[calc(100dvh-11rem)]" : sheetExpanded ? "max-h-[min(72dvh,680px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(34dvh,320px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
+        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (mapPickMode ? "max-h-[88px] overflow-hidden lg:max-h-[calc(100dvh-11rem)]" : sheetMinimized ? "max-h-[104px] overflow-hidden lg:max-h-[calc(100dvh-11rem)]" : sheetExpanded ? "max-h-[min(72dvh,680px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(34dvh,320px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
       >
         <button
           type="button"
