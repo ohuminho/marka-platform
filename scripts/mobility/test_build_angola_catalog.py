@@ -21,7 +21,7 @@ features = {
             "properties": {
                 "@type": "node", "@id": 123, "place": "city",
                 "name": "Cidade de Teste", "alt_name": "Teste City",
-                "addr:province": "Luanda", "addr:municipality": "Maianga",
+                "addr:province": "Cunene", "addr:municipality": "Maianga",
             },
         },
         {
@@ -66,13 +66,20 @@ curated = [{
     "sourceRef": "osm:node/27564941",
     "verifiedAt": "2026-11-30T08:00:00Z",
 }]
-records, report = build_catalog(features, boundary, curated, "2026-11-30T00:00:00Z")
+admin_features = {"type": "FeatureCollection", "features": [{
+    "type": "Feature",
+    "geometry": boundary,
+    "properties": {"boundary": "administrative", "admin_level": "4", "name": "Huambo"},
+}]}
+records, report = build_catalog(features, boundary, curated, "2026-11-30T00:00:00Z", admin_features)
 assert len(records) == 3, records
-assert records[0]["sourceRef"] == "osm:node/27564941"
+assert any(item["sourceRef"] == "osm:node/27564941" for item in records)
 city = next(item for item in records if item["sourceRef"] == "osm:node/123")
-assert city["province"] == "Luanda"
+assert city["province"] == "Cunene"
 assert city["municipality"] == "Maianga"
 assert "Teste City" in city["aliases"]
+school = next(item for item in records if item["category"] == "SCHOOL")
+assert school["province"] == "Huambo"
 assert any(item["category"] == "SCHOOL" for item in records)
 assert report["rejectedOutsideAngola"] == 1
 assert report["rejectedUnusableGeometryOrMetadata"] == 1

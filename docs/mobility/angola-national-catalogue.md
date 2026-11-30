@@ -25,7 +25,7 @@ The 21 province names follow the Government of Angola's current administrative l
 
 ## Candidate catalogue, not automatic production import
 
-The generated file `prisma/data/mobility-landmarks-angola-national.json` is a candidate catalogue. The workflow:
+The generated file `prisma/data/mobility-landmarks-angola-national.json` is a candidate catalogue. The workflow also exports administrative boundary relations so province assignment can be tested against the current 21-province structure. The workflow:
 1. downloads the extract and its source timestamp;
 2. filters and validates features;
 3. keeps the manually curated Luanda seed;
@@ -38,7 +38,8 @@ It does **not** write to the production database. This is intentional: OSM objec
 ## Source and licensing
 
 - Data source: OpenStreetMap contributors, distributed by Geofabrik.
-- Extract: `https://download.geofabrik.de/africa/angola-latest.osm.pbf`
+- Primary extract: `https://download.geofabrik.de/africa/angola-latest.osm.pbf`
+- Pinned fallback mirror: Hugging Face dataset snapshot `9424ac4df21cc9c14566d1f0ab3a92d17699cf33`, checksum-verified before processing. It is a fallback snapshot, not a live feed.
 - Update timestamp: `https://download.geofabrik.de/africa/angola-updates/state.txt`
 - OSM data is licensed under the Open Database License (ODbL) 1.0. Attribution is required, and a publicly used derivative database may carry share-alike obligations.
 - Attribution: © OpenStreetMap contributors.

@@ -86,6 +86,14 @@ jobs:
             --overwrite \
             -o /tmp/angola-mobility.geojson \
             /tmp/angola-mobility.osm.pbf
+          osmium tags-filter --overwrite \
+            -o /tmp/angola-admin.osm.pbf \
+            /tmp/angola-latest.osm.pbf \
+            r/boundary=administrative
+          osmium export -a type,id \
+            --overwrite \
+            -o /tmp/angola-admin.geojson \
+            /tmp/angola-admin.osm.pbf
 
       - name: Build candidate catalogue inside the Angola national polygon
         shell: bash
@@ -97,6 +105,7 @@ jobs:
             --geojson /tmp/angola-mobility.geojson \
             --boundary src/core/geo/angola-boundary.json \
             --curated prisma/data/mobility-landmarks-angola-luanda.json \
+            --admin-geojson /tmp/angola-admin.geojson \
             --snapshot-timestamp "$snapshot" \
             --output prisma/data/mobility-landmarks-angola-national.json \
             --report prisma/data/mobility-landmarks-angola-national.report.json

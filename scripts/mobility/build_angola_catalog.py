@@ -75,6 +75,8 @@ OTHER_CATEGORIES = {
     ("railway", "station"): "RAILWAY_STATION",
 }
 ALIAS_TAGS = ("name", "name:pt", "alt_name", "short_name", "loc_name", "official_name", "old_name", "name:en", "name:fr")
+STABLE_PROVINCES = set(PROVINCES.values()) - {"Luanda", "Moxico", "Cuando", "Cubango", "Icolo e Bengo", "Moxico Leste"}
+NEW_PROVINCES = {"Cuando", "Cubango", "Icolo e Bengo", "Moxico Leste"}
 
 
 def normalize(value: str) -> str:
@@ -121,13 +123,46 @@ def feature_point(feature: dict[str, Any]):
     return None
 
 
+def prepare_province_boundaries(admin_feature_collection: dict[str, Any] | None):
+    by_name: dict[str, list[Any]] = {}
+    for feature in (admin_feature_collection or {}).get("features", []):
+        properties = feature.get("properties") or {}
+        tags = {key: value for key, value in properties.items() if not str(key).startswith("@")}
+        if tags.get("boundary") != "administrative" or str(tags.get("admin_level", "")) != "4":
+            continue
+        province = canonical_province(tags.get("name:pt") or tags.get("name"))
+        geometry_data = feature.get("geometry")
+        if not province or not geometry_data:
+            continue
+        try:
+            geometry = shape(geometry_data)
+        except Exception:
+            continue
+        if geometry.is_empty or geometry.geom_type not in ("Polygon", "MultiPolygon"):
+            continue
+        by_name.setdefault(province, []).append(geometry)
+
+    names = set(by_name)
+    complete = set(PROVINCES.values()).issubset(names)
+    allowed = set(PROVINCES.values()) if complete else STABLE_PROVINCES
+    boundaries = [(name, geometry) for name, geometries in by_name.items() if name in allowed for geometry in geometries]
+    return boundaries, sorted(names), complete
+
+
+def province_for_point(point, boundaries) -> str | None:
+    matches = {name for name, geometry in boundaries if geometry.covers(point)}
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
 def build_catalog(
     feature_collection: dict[str, Any],
     boundary_data: dict[str, Any],
     curated: list[dict[str, Any]],
     snapshot_timestamp: str,
+    admin_feature_collection: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     boundary = shape(boundary_data)
+    province_boundaries, province_boundary_names, current_provinces_complete = prepare_province_boundaries(admin_feature_collection)
     records: list[dict[str, Any]] = []
     source_refs: set[str] = set()
     keys: set[tuple[str, str]] = set()
@@ -203,7 +238,16 @@ def build_catalog(
                 aliases.extend(part.strip() for part in raw.split(";") if part.strip())
         aliases = list(dict.fromkeys(alias for alias in aliases if normalize(alias).strip() != normalize(name).strip()))[:20]
 
-        province = canonical_province(tags.get("addr:province"))
+        explicit_province = canonical_province(tags.get("addr:province"))
+        if explicit_province and (
+            explicit_province in STABLE_PROVINCES
+            or explicit_province in NEW_PROVINCES
+            or current_provinces_complete
+        ):
+            province = explicit_province
+        else:
+            province = province_for_point(point, province_boundaries)
+
         municipality = tags.get("addr:municipality")
         if not isinstance(municipality, str) or not municipality.strip() or not province:
             municipality = None
@@ -241,6 +285,10 @@ def build_catalog(
         "finalRecordCount": len(records),
         "recordsByCategory": counts_by_category,
         "recordsByProvince": counts_by_province,
+        "adminLevel4BoundaryCount": len((admin_feature_collection or {}).get("features", [])),
+        "provinceBoundaryNames": province_boundary_names,
+        "currentProvinceBoundariesComplete": current_provinces_complete,
+        "provinceAssignmentMode": "ALL_21_BOUNDARIES" if current_provinces_complete else "STABLE_15_ONLY",
         "recordsWithoutProvince": sum(1 for item in records if not item.get("province")),
         "recordsWithoutMunicipality": sum(1 for item in records if not item.get("municipality")),
         "limitations": [
@@ -258,6 +306,7 @@ def main() -> int:
     parser.add_argument("--geojson", required=True)
     parser.add_argument("--boundary", required=True)
     parser.add_argument("--curated", required=True)
+    parser.add_argument("--admin-geojson", required=True)
     parser.add_argument("--snapshot-timestamp", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--report", required=True)
@@ -277,8 +326,10 @@ def main() -> int:
         boundary = json.load(stream)
     with open(args.curated, encoding="utf-8") as stream:
         curated = json.load(stream)
+    with open(args.admin_geojson, encoding="utf-8") as stream:
+        admin_features = json.load(stream)
 
-    records, report = build_catalog(features, boundary, curated, timestamp)
+    records, report = build_catalog(features, boundary, curated, timestamp, admin_features)
     if len(records) < len(curated):
         raise SystemExit("Generated catalogue unexpectedly lost curated records.")
     if len(records) > 50_000:
