@@ -22,8 +22,8 @@ async function main(): Promise<void> {
   }
 
   // Map-pick mode must collapse to a short, usable status strip.
-  assert.match(source, /mapPickMode\s*\?\s*"bottom-\[76px\] sm:bottom-\[88px\]/);
-  assert.match(source, /mapPickMode \? "max-h-\[76px\] overflow-hidden/);
+  assert.match(source, /mapPickMode\s*\?\s*"bottom-\[88px\] sm:bottom-\[100px\]/);
+  assert.match(source, /mapPickMode \? "max-h-\[88px\] overflow-hidden/);
   assert.match(source, /mapPickMode \? "mb-0 h-4" : "mb-4 h-7"/);
   assert.match(source, /Cancelar selecção no mapa/);
   assert.match(source, /setSheetMinimized\(next !== null\)/);
