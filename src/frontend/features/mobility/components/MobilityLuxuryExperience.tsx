@@ -201,6 +201,8 @@ export default function MobilityLuxuryExperience() {
       return;
     }
     setMapPickMode(null);
+    setSheetMinimized(false);
+    setSheetExpanded(false);
     setRoute(null);
     setQuote(null);
     setFareByService({});
@@ -747,7 +749,7 @@ export default function MobilityLuxuryExperience() {
         className={
           "absolute inset-x-0 top-0 z-0 transition-[bottom,right] duration-300 " +
           (mapPickMode
-            ? "bottom-[min(28dvh,240px)] sm:bottom-[calc(min(28dvh,240px)+12px)] "
+            ? "bottom-[76px] sm:bottom-[88px] "
             : sheetMinimized
               ? "bottom-[104px] sm:bottom-[116px] "
               : sheetExpanded
@@ -836,7 +838,7 @@ export default function MobilityLuxuryExperience() {
       <form
         data-testid="mobility-request-panel"
         onSubmit={submit}
-        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (mapPickMode ? "max-h-[min(28dvh,240px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : sheetMinimized ? "max-h-[104px] overflow-hidden lg:max-h-[calc(100dvh-11rem)]" : sheetExpanded ? "max-h-[min(72dvh,680px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(34dvh,320px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
+        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (mapPickMode ? "max-h-[76px] overflow-hidden lg:max-h-[calc(100dvh-11rem)]" : sheetMinimized ? "max-h-[104px] overflow-hidden lg:max-h-[calc(100dvh-11rem)]" : sheetExpanded ? "max-h-[min(72dvh,680px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(34dvh,320px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
       >
         <button
           type="button"
@@ -876,16 +878,16 @@ export default function MobilityLuxuryExperience() {
               setSheetExpanded((value) => !value);
             }
           }}
-          className="mx-auto mb-4 flex h-7 w-16 touch-none items-center justify-center rounded-full"
+          className={"mx-auto flex w-16 touch-none items-center justify-center rounded-full " + (mapPickMode ? "mb-0 h-4" : "mb-4 h-7")}
         >
           <span className="h-1 w-10 rounded-full bg-gradient-to-r from-white/15 via-[#E5B84B]/80 to-white/15" />
         </button>
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-white/[.07] bg-white/[.025] px-3 py-2.5">
+        <div className={"flex items-center justify-between gap-3 rounded-2xl border border-white/[.07] bg-white/[.025] px-3 " + (mapPickMode ? "mb-0 py-1" : "mb-4 py-2.5")}>
           <div className="flex items-center gap-2.5"><span className="relative grid h-8 w-8 place-items-center rounded-full border border-[#E5B84B]/25 bg-[#E5B84B]/[.08] text-sm text-[#E5B84B]">✦<span className="absolute inset-0 animate-pulse rounded-full border border-[#E5B84B]/20" /></span><div><p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#E5B84B]">MARKA Mobility</p><p className="mt-0.5 text-[10px] text-white/45">Uma viagem simples. Uma experiência superior.</p></div></div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/[.06] px-2.5 py-1 text-[8px] font-semibold tracking-wide text-emerald-200/80">ANGOLA</span>
-            <button type="button" onClick={() => { if (sheetMinimized) { setSheetMinimized(false); setSheetExpanded(false); } else if (sheetExpanded) { setSheetExpanded(false); } else { setSheetExpanded(true); } }} aria-expanded={!sheetMinimized && sheetExpanded} aria-label={sheetMinimized ? "Restaurar painel de pedido" : sheetExpanded ? "Recolher painel para ver o mapa" : "Abrir formulário de pedido de viagem"} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#E5B84B]/30 bg-[#E5B84B]/[.08] px-3 text-[10px] font-semibold text-[#F2CF78] transition hover:border-[#E5B84B]/55 hover:bg-[#E5B84B]/[.14] lg:hidden">
-              {sheetMinimized ? "Abrir pedido" : sheetExpanded ? "Ver mapa" : "Pedir viagem"} <span aria-hidden="true">{sheetMinimized ? "⌃" : sheetExpanded ? "⌄" : "⌃"}</span>
+            <span className="rounded-full border border-emerald-400/20 bg-emerald-400/[.06] px-2.5 py-1 text-[8px] font-semibold tracking-wide text-emerald-200/80">{mapPickMode ? "A MARCAR NO MAPA" : "ANGOLA"}</span>
+            <button type="button" onClick={() => { if (mapPickMode) { setMapPickMode(null); setSheetMinimized(false); setSheetExpanded(false); } else if (sheetMinimized) { setSheetMinimized(false); setSheetExpanded(false); } else if (sheetExpanded) { setSheetExpanded(false); } else { setSheetExpanded(true); } }} aria-expanded={!sheetMinimized && sheetExpanded} aria-label={mapPickMode ? "Cancelar selecção no mapa" : sheetMinimized ? "Restaurar painel de pedido" : sheetExpanded ? "Recolher painel para ver o mapa" : "Abrir formulário de pedido de viagem"} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#E5B84B]/30 bg-[#E5B84B]/[.08] px-3 text-[10px] font-semibold text-[#F2CF78] transition hover:border-[#E5B84B]/55 hover:bg-[#E5B84B]/[.14] lg:hidden">
+              {mapPickMode ? "Cancelar" : sheetMinimized ? "Abrir pedido" : sheetExpanded ? "Ver mapa" : "Pedir viagem"} <span aria-hidden="true">{mapPickMode ? "×" : sheetMinimized ? "⌃" : sheetExpanded ? "⌄" : "⌃"}</span>
             </button>
           </div>
         </div>
@@ -1057,7 +1059,7 @@ export default function MobilityLuxuryExperience() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMapPickMode((current) => current === "origin" ? null : "origin"); setSheetExpanded(false); }}
+                  onClick={() => { const next = mapPickMode === "origin" ? null : "origin"; setMapPickMode(next); setSheetMinimized(next !== null); setSheetExpanded(false); }}
                   aria-pressed={mapPickMode === "origin"}
                   aria-label="Escolher ponto de partida no mapa"
                   className={"grid h-11 w-[54px] shrink-0 place-items-center rounded-xl border text-[9px] font-bold transition-colors " + (mapPickMode === "origin" ? "border-[#E5B84B] bg-[#E5B84B] text-black" : "border-white/10 bg-white/[.04] text-white/75")}
@@ -1130,7 +1132,7 @@ export default function MobilityLuxuryExperience() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => { setMapPickMode((current) => current === "destination" ? null : "destination"); setSheetExpanded(false); }}
+                  onClick={() => { const next = mapPickMode === "destination" ? null : "destination"; setMapPickMode(next); setSheetMinimized(next !== null); setSheetExpanded(false); }}
                   aria-pressed={mapPickMode === "destination"}
                   aria-label="Escolher destino no mapa"
                   className={"grid h-10 w-[54px] shrink-0 place-items-center rounded-xl border text-[9px] font-bold transition-colors " + (mapPickMode === "destination" ? "border-[#E5B84B] bg-[#E5B84B] text-black" : "border-white/10 bg-white/[.04] text-white/75")}
@@ -1157,7 +1159,7 @@ export default function MobilityLuxuryExperience() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => { setMapPickMode("destination"); setSheetExpanded(false); }}
+                    onClick={() => { setMapPickMode("destination"); setSheetMinimized(true); setSheetExpanded(false); }}
                     className="shrink-0 rounded-lg border border-[#E5B84B]/40 bg-[#E5B84B]/10 px-3 py-2 text-[9px] font-bold text-[#F2CF78]"
                   >
                     Marcar no mapa
