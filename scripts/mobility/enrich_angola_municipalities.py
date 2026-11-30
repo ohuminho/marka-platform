@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Spatially enrich MARKA Angola candidate landmarks with current municipality polygons."""
+"""Spatially enrich MARKA Angola candidate landmarks with current municipality polygons.
+
+Boundary source is validated against the current 326-municipality legal reference.
+"""
 from __future__ import annotations
 
 import argparse
