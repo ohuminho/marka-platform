@@ -111,6 +111,9 @@ export async function GET(request: Request) {
       },
     );
 
+    const quoteScope = `mobility:fare:quote:${organizationId}:${session.userId}`;
+    await prisma.idempotencyRecord.deleteMany({ where: { scope: quoteScope, expiresAt: { lt: new Date() } } });
+
     const quoteRecords = validatedServiceTypes.data.flatMap((type) => {
       const calculated = quoteMobilityFare(type, route.distanceMeters, route.durationSeconds);
       if (!calculated) return [];
