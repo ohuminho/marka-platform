@@ -418,6 +418,7 @@ export default function MobilityLuxuryExperience() {
         const response = await fetch("/api/mobility/routing/geometry?" + query.toString(), {
           credentials: "include",
           cache: "no-store",
+          headers: organizationId ? { "X-Organization-Id": organizationId } : undefined,
         });
         if (!response.ok) return;
         const data = await response.json() as { route?: { durationSeconds?: number; geometry?: MobilityRoute["geometry"] } };
