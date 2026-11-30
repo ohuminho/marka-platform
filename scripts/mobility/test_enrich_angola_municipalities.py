@@ -31,12 +31,14 @@ assert enriched[0]["province"] == "Cunene"
 assert "ombadja" in enriched[0]["aliases"]
 assert "a branch alias" in enriched[0]["aliases"]
 assert enriched[1]["municipality"] == "Huambo"
-assert enriched[2]["municipality"] is None
+assert enriched[2]["municipality"] == "Ombadja"
+assert enriched[2]["province"] == "Cunene"
+assert "huambo" in enriched[2]["aliases"]
 assert enriched[3]["municipality"] is None
 assert enriched[4]["municipality"] is None
 assert stats["assigned"] == 3
 assert stats["duplicates_merged_for_database_uniqueness"] == 1
-assert stats["administrative_conflicts"] == 1
+assert stats["administrative_conflicts_corrected"] == 1
 assert stats["ambiguous_boundary_points"] == 1
 assert stats["outside_municipal_polygons"] == 1
 
