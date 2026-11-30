@@ -22,12 +22,12 @@ function normalizeSearch(value: string): string {
 export async function GET(request: NextRequest) {
   const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
   if (!token) {
-    return NextResponse.json({ places: [] }, { status: 401 });
+    return NextResponse.json({ places: [], error: "AUTHENTICATION_REQUIRED" }, { status: 401 });
   }
 
   const session = await new SessionService().validate(token);
   if (!session) {
-    return NextResponse.json({ places: [] }, { status: 401 });
+    return NextResponse.json({ places: [], error: "SESSION_EXPIRED" }, { status: 401 });
   }
 
 
@@ -114,19 +114,27 @@ export async function GET(request: NextRequest) {
     category: string;
     source: string;
   }> = [];
+  let geocoderUnavailable = false;
 
   if (countryCode === "AO" && catalogPlaces.length < 8) {
     try {
       const url = new URL("https://photon.komoot.io/api/");
-      url.searchParams.set("q", rawQuery + ", Angola");
-      url.searchParams.set("limit", "8");
+      // Search the user's exact text first. Appending "Angola" to every query
+      // can suppress local POIs and neighbourhood names in the geocoder index.
+      url.searchParams.set("q", rawQuery);
+      url.searchParams.set("limit", "12");
       url.searchParams.set("lang", "pt");
+      // Bias results toward Luanda without restricting the national search area.
+      url.searchParams.set("lat", "-8.83");
+      url.searchParams.set("lon", "13.23");
       const response = await fetch(url, {
         headers: { Accept: "application/json" },
         cache: "no-store",
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(5000),
       });
-      if (response.ok) {
+      if (!response.ok) {
+        geocoderUnavailable = true;
+      } else {
         const data = await response.json() as {
           features?: Array<{
             geometry?: { coordinates?: [number, number] };
@@ -158,7 +166,7 @@ export async function GET(request: NextRequest) {
         });
       }
     } catch {
-      // Return verified catalogue results even when the external geocoder is unavailable.
+      geocoderUnavailable = true;
     }
   }
 
@@ -168,9 +176,19 @@ export async function GET(request: NextRequest) {
     ...geocodedPlaces.filter((place) => !seen.has(place.label.toLocaleLowerCase("pt-PT"))),
   ].slice(0, 8);
 
+  if (mergedPlaces.length === 0 && geocoderUnavailable) {
+    return NextResponse.json({
+      places: [],
+      error: "PLACE_SEARCH_UNAVAILABLE",
+      message: "O serviço externo de pesquisa de lugares não respondeu. Tente novamente ou marque o ponto no mapa.",
+      catalogUnavailable: catalogPlaces.length === 0,
+    }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
   return NextResponse.json({
     places: mergedPlaces,
     catalogUnavailable: catalogPlaces.length === 0,
+    geocoderUnavailable,
   }, {
     headers: {
       "Cache-Control": "private, max-age=30, stale-while-revalidate=120",
