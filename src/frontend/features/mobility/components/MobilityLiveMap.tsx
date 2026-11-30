@@ -23,6 +23,7 @@ type Props = {
   onRouteStatusChange?: (status: MobilityRouteStatus) => void;
   serviceType?: string;
   serviceTypes?: string;
+  organizationId?: string;
   quoteRefreshKey?: number;
   driverPoint?: { lat: number; lon: number; bearing?: number | null } | null;
   driverRouteGeometry?: MobilityRoute["geometry"] | null;
@@ -152,6 +153,7 @@ export default function MobilityLiveMap({
   onRouteStatusChange,
   serviceType = "TAXI",
   serviceTypes = serviceType,
+  organizationId,
   quoteRefreshKey = 0,
   driverPoint = null,
   driverRouteGeometry = null,
@@ -347,6 +349,7 @@ export default function MobilityLiveMap({
       const response = await fetch("/api/mobility/routing/geometry?" + query.toString(), {
         credentials: "include",
         cache: "no-store",
+        headers: organizationId ? { "X-Organization-Id": organizationId } : undefined,
         // Route calculation includes session validation, provider routing and server-side fare lookup.
         // A 2.5s client cutoff was aborting valid requests on slower mobile networks.
         signal: AbortSignal.timeout(8000),
@@ -406,7 +409,7 @@ export default function MobilityLiveMap({
     } finally {
       if (id === requestRef.current) setBusy(false);
     }
-  }, [onRouteChange, onRouteStatusChange, serviceType, serviceTypes]);
+  }, [onRouteChange, onRouteStatusChange, organizationId, serviceType, serviceTypes]);
 
   useEffect(() => {
     // Invalidate stale geometry immediately when either selected point changes.
