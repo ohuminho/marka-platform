@@ -23,6 +23,7 @@ type Props = {
   onRouteStatusChange?: (status: MobilityRouteStatus) => void;
   serviceType?: string;
   serviceTypes?: string;
+  quoteRefreshKey?: number;
   driverPoint?: { lat: number; lon: number; bearing?: number | null } | null;
   driverRouteGeometry?: MobilityRoute["geometry"] | null;
   originPoint?: MobilityMapPoint | null;
@@ -151,6 +152,7 @@ export default function MobilityLiveMap({
   onRouteStatusChange,
   serviceType = "TAXI",
   serviceTypes = serviceType,
+  quoteRefreshKey = 0,
   driverPoint = null,
   driverRouteGeometry = null,
   originPoint = null,
@@ -439,6 +441,7 @@ export default function MobilityLiveMap({
     destinationPoint?.lon,
     destinationPoint?.label,
     calculateRoute,
+    quoteRefreshKey,
     onRouteChange,
     onRouteStatusChange,
   ]);
