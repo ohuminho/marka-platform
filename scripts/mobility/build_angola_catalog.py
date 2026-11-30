@@ -74,15 +74,14 @@ OTHER_CATEGORIES = {
     ("aeroway", "aerodrome"): "AIRPORT",
     ("railway", "station"): "RAILWAY_STATION",
 }
-ALIAS_TAGS = ("alt_name", "short_name", "loc_name", "official_name", "old_name", "name:en", "name:fr")
+ALIAS_TAGS = ("name", "name:pt", "alt_name", "short_name", "loc_name", "official_name", "old_name", "name:en", "name:fr")
 
 
 def normalize(value: str) -> str:
     import unicodedata
     value = unicodedata.normalize("NFD", value)
     value = "".join(ch for ch in value if unicodedata.category(ch) != "Mn")
-    return re.sub(r"[^a-z0-9 ]", " ", value.lower())
-    .strip()
+    return re.sub(r"[^a-z0-9 ]", " ", value.lower()).strip()
 
 
 def canonical_province(value: Any) -> str | None:
