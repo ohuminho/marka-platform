@@ -114,6 +114,7 @@ export default function MobilityLuxuryExperience() {
 
   const [drawer, setDrawer] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);
+  const [sheetMinimized, setSheetMinimized] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"CASH" | "DIGITAL">("CASH");
   const [group, setGroup] = useState<Group>("EXECUTIVE");
   const [serviceType, setServiceType] = useState("TAXI");
@@ -747,9 +748,11 @@ export default function MobilityLuxuryExperience() {
           "absolute inset-x-0 top-0 z-0 transition-[bottom,right] duration-300 " +
           (mapPickMode
             ? "bottom-[min(28dvh,240px)] sm:bottom-[calc(min(28dvh,240px)+12px)] "
-            : sheetExpanded
-              ? "bottom-[min(72dvh,680px)] sm:bottom-[calc(min(72dvh,680px)+12px)] "
-              : "bottom-[min(34dvh,320px)] sm:bottom-[calc(min(34dvh,320px)+12px)] ") +
+            : sheetMinimized
+              ? "bottom-[104px] sm:bottom-[116px] "
+              : sheetExpanded
+                ? "bottom-[min(72dvh,680px)] sm:bottom-[calc(min(72dvh,680px)+12px)] "
+                : "bottom-[min(34dvh,320px)] sm:bottom-[calc(min(34dvh,320px)+12px)] ") +
           "lg:bottom-0 lg:right-[480px]"
         }
       >
@@ -833,11 +836,11 @@ export default function MobilityLuxuryExperience() {
       <form
         data-testid="mobility-request-panel"
         onSubmit={submit}
-        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (mapPickMode ? "max-h-[min(28dvh,240px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : sheetExpanded ? "max-h-[min(72dvh,680px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(34dvh,320px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
+        className={"absolute inset-x-3 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-[28px] border border-white/[.14] bg-[linear-gradient(160deg,rgba(24,27,33,.97),rgba(8,11,16,.985))] px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_80px_rgba(0,0,0,.62)] backdrop-blur-2xl transition-[max-height,transform,border-radius] duration-300 ease-out sm:inset-x-4 sm:bottom-3 sm:rounded-[30px] sm:px-6 lg:inset-x-auto lg:right-5 lg:top-36 lg:bottom-5 lg:mx-0 lg:w-[min(440px,calc(100vw-2.5rem))] lg:max-w-none lg:rounded-[28px] lg:border lg:border-white/[.14] lg:shadow-[0_24px_90px_rgba(0,0,0,.58)] " + (mapPickMode ? "max-h-[min(28dvh,240px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : sheetMinimized ? "max-h-[104px] overflow-hidden lg:max-h-[calc(100dvh-11rem)]" : sheetExpanded ? "max-h-[min(72dvh,680px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)]" : "max-h-[min(34dvh,320px)] overflow-y-auto overscroll-contain lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto lg:overscroll-contain")}
       >
         <button
           type="button"
-          aria-label={sheetExpanded ? "Arrastar para baixo ou tocar para recolher o painel" : "Arrastar para cima ou tocar para expandir o painel"}
+          aria-label={sheetMinimized ? "Restaurar painel de pedido" : sheetExpanded ? "Arrastar para baixo ou tocar para recolher o painel" : "Arrastar para cima ou tocar para expandir o painel"}
           aria-expanded={sheetExpanded}
           onPointerDown={(event) => {
             sheetDragStartYRef.current = event.clientY;
@@ -851,7 +854,13 @@ export default function MobilityLuxuryExperience() {
             const delta = event.clientY - start;
             if (Math.abs(delta) > 28) {
               sheetDragMovedRef.current = true;
-              setSheetExpanded(delta < 0);
+              if (delta > 28) {
+                setSheetMinimized(true);
+                setSheetExpanded(false);
+              } else {
+                setSheetMinimized(false);
+                setSheetExpanded(true);
+              }
             }
           }}
           onPointerCancel={() => { sheetDragStartYRef.current = null; }}
@@ -860,7 +869,12 @@ export default function MobilityLuxuryExperience() {
               sheetDragMovedRef.current = false;
               return;
             }
-            setSheetExpanded((value) => !value);
+            if (sheetMinimized) {
+              setSheetMinimized(false);
+              setSheetExpanded(false);
+            } else {
+              setSheetExpanded((value) => !value);
+            }
           }}
           className="mx-auto mb-4 flex h-7 w-16 touch-none items-center justify-center rounded-full"
         >
@@ -870,8 +884,8 @@ export default function MobilityLuxuryExperience() {
           <div className="flex items-center gap-2.5"><span className="relative grid h-8 w-8 place-items-center rounded-full border border-[#E5B84B]/25 bg-[#E5B84B]/[.08] text-sm text-[#E5B84B]">✦<span className="absolute inset-0 animate-pulse rounded-full border border-[#E5B84B]/20" /></span><div><p className="text-[9px] font-bold uppercase tracking-[.18em] text-[#E5B84B]">MARKA Mobility</p><p className="mt-0.5 text-[10px] text-white/45">Uma viagem simples. Uma experiência superior.</p></div></div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="rounded-full border border-emerald-400/20 bg-emerald-400/[.06] px-2.5 py-1 text-[8px] font-semibold tracking-wide text-emerald-200/80">ANGOLA</span>
-            <button type="button" onClick={() => setSheetExpanded((value) => !value)} aria-expanded={sheetExpanded} aria-label={sheetExpanded ? "Recolher painel para ver o mapa" : "Abrir formulário de pedido de viagem"} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#E5B84B]/30 bg-[#E5B84B]/[.08] px-3 text-[10px] font-semibold text-[#F2CF78] transition hover:border-[#E5B84B]/55 hover:bg-[#E5B84B]/[.14] lg:hidden">
-              {sheetExpanded ? "Ver mapa" : "Pedir viagem"} <span aria-hidden="true">{sheetExpanded ? "⌄" : "⌃"}</span>
+            <button type="button" onClick={() => { if (sheetMinimized) { setSheetMinimized(false); setSheetExpanded(false); } else if (sheetExpanded) { setSheetExpanded(false); } else { setSheetExpanded(true); } }} aria-expanded={!sheetMinimized && sheetExpanded} aria-label={sheetMinimized ? "Restaurar painel de pedido" : sheetExpanded ? "Recolher painel para ver o mapa" : "Abrir formulário de pedido de viagem"} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#E5B84B]/30 bg-[#E5B84B]/[.08] px-3 text-[10px] font-semibold text-[#F2CF78] transition hover:border-[#E5B84B]/55 hover:bg-[#E5B84B]/[.14] lg:hidden">
+              {sheetMinimized ? "Abrir pedido" : sheetExpanded ? "Ver mapa" : "Pedir viagem"} <span aria-hidden="true">{sheetMinimized ? "⌃" : sheetExpanded ? "⌄" : "⌃"}</span>
             </button>
           </div>
         </div>
