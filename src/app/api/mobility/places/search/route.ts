@@ -95,16 +95,16 @@ export async function GET(request: NextRequest) {
         )
       ORDER BY
         CASE
-          WHEN "normalizedName" = \${query} THEN 0
-          WHEN "normalizedName" LIKE \${prefixPattern} THEN 1
+          WHEN "normalizedName" = ${query} THEN 0
+          WHEN "normalizedName" LIKE ${prefixPattern} THEN 1
           WHEN EXISTS (
             SELECT 1 FROM unnest("aliases") AS alias(value)
-            WHERE value = \${query}
+            WHERE value = ${query}
           ) THEN 2
-          WHEN "normalizedName" ILIKE \${pattern} THEN 3
+          WHEN "normalizedName" ILIKE ${pattern} THEN 3
           WHEN EXISTS (
             SELECT 1 FROM unnest("aliases") AS alias(value)
-            WHERE value ILIKE \${pattern}
+            WHERE value ILIKE ${pattern}
           ) THEN 4
           ELSE 5
         END,
