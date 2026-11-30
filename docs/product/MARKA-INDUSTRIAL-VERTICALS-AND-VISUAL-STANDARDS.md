@@ -61,7 +61,7 @@ The owner should see operational status and an appropriately delayed/limited rou
 
 All MARKA imagery must look premium, realistic and locally relevant:
 - Use clean, high-resolution editorial/product photography with consistent lighting, framing and colour treatment.
-- For motorcycles and cargo tricycles, use neutral, unbranded vehicles or MARKA-owned visual assets. No competitor logos, decals, uniforms, watermarks, sponsor graphics or accidental advertising.
+- For motorcycles and cargo tricycles, use neutral, unbranded vehicles or MARKA-owned visual assets. No third-party company logos, decals, uniforms, watermarks, sponsor graphics or accidental advertising.
 - Include a clearly recognisable three-wheel cargo/passenger tricycle where the relevant category requires it; never substitute a watercraft, jet ski or unrelated vehicle.
 - Car categories may show premium vehicle classes (for example pickup/SUV, Mercedes or BMW) only where the category genuinely represents those vehicles. Do not imply a brand partnership or inventory that MARKA does not have.
 - Brand names may appear as factual vehicle make/model metadata where accurate; do not add promotional slogans or third-party company branding to generic imagery.
