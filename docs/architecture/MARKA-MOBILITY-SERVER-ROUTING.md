@@ -102,3 +102,7 @@ Configure `MOBILITY_PEAK_WINDOWS` as server-owned JSON, for example:
 ```
 
 Day numbering is Sunday=0 through Saturday=6. The example is illustrative only; it is not an approved operational schedule. Configure actual periods after analysing local trip demand. The evaluator and its boundary/timezone tests are implemented, but it is not yet wired to a live quote endpoint; do not accept a peak-hour flag from the browser.
+
+## Competitive price data governance
+
+The source permissions and operating procedure are maintained in [MARKA Mobility — competitive pricing sources and operating policy](./MARKA-MOBILITY-COMPETITIVE-PRICING-SOURCES.md). In summary: do not use Uber's price-estimate API for competitor comparisons; do not use Yango's API/widget for competitor comparisons or embed it in MARKA without Yango's explicit written consent; do not use expired public tariff pages as current prices; do not scrape private app/API surfaces. Until lawful, current and like-for-like benchmark data and all quote/budget controls exist, production pricing must remain based on MARKA's own configured tariff and must not claim a guaranteed competitor price gap. The existing discount evaluator and peak-window evaluator are not activated by the current route or ride endpoints.
