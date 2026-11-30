@@ -55,6 +55,7 @@ def prepare_municipality_polygons(
     collection: dict[str, Any],
     legal_index: dict[tuple[str, str], tuple[str, str]],
     expected_count: int = EXPECTED_MUNICIPALITIES,
+    allowed_province_keys: set[str] | None = None,
 ):
     if collection.get("type") != "FeatureCollection":
         raise ValueError("Municipality boundary source is not a GeoJSON FeatureCollection.")
@@ -67,7 +68,10 @@ def prepare_municipality_polygons(
         props = feature.get("properties") or {}
         source_province = props.get("Nome_Prov")
         source_municipality = props.get("Nome_Munic")
-        key = (normalize(source_province), normalize(source_municipality))
+        province_key = normalize(source_province)
+        if allowed_province_keys is not None and province_key not in allowed_province_keys:
+            continue
+        key = (province_key, normalize(source_municipality))
         canonical = legal_index.get(key)
         if not canonical:
             unmatched.append((source_province, source_municipality))
@@ -120,7 +124,10 @@ def enrich_records(
     allowed_provinces: set[str] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     legal_index = legal_municipalities(administrative_reference, allowed_provinces)
-    tree, polygons = prepare_municipality_polygons(municipality_collection, legal_index, expected_count)
+    allowed_province_keys = {normalize(name) for name in allowed_provinces} if allowed_provinces else None
+    tree, polygons = prepare_municipality_polygons(
+        municipality_collection, legal_index, expected_count, allowed_province_keys
+    )
     stats = Counter()
     enriched = []
 
