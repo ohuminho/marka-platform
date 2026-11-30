@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: marka-mobility-municipality-enrichment-priority
+  group: marka-mobility-municipality-enrichment-priority-v2
   cancel-in-progress: false
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           curl --fail --location --connect-timeout 20 --max-time 180 --retry 3 --retry-delay 3 \
             --get \
-            --data-urlencode "where=Nome_Prov IN ('Luanda','Icolo e Bengo','Benguela','Huíla','Huambo','Cuanza-Sul','Malanje')" \
+            --data-urlencode "where=1=1" \
             --data-urlencode "outFields=FID,Cod_Prov,Cod_Munic,Nome_Prov,Nome_Munic" \
             --data-urlencode "returnGeometry=true" \
             --data-urlencode "outSR=4326" \
@@ -52,7 +52,7 @@ jobs:
             --data-urlencode "f=geojson" \
             "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0/query" \
             --output /tmp/angola-municipalities.geojson
-          python -c 'import json; d=json.load(open("/tmp/angola-municipalities.geojson", encoding="utf-8")); assert d.get("type") == "FeatureCollection", "ArcGIS did not return GeoJSON"; print("Municipality polygons downloaded:", len(d.get("features", [])))'
+          python -c 'import json,collections; d=json.load(open("/tmp/angola-municipalities.geojson", encoding="utf-8")); assert d.get("type") == "FeatureCollection", "ArcGIS did not return GeoJSON"; print("Municipality polygons downloaded:", len(d.get("features", []))); print("Municipalities by province:", dict(collections.Counter((f.get("properties") or {}).get("Nome_Prov") for f in d.get("features", []))))'
 
       - name: Assign municipalities using validated polygon containment
         run: |
