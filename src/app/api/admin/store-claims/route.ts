@@ -5,7 +5,6 @@ import { prisma } from "@/database/client/prisma";
 
 export const dynamic = "force-dynamic";
 
-const authorize = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 export async function GET() {
   const auth = await authorizeAdminPermission("ADMIN_STORE_CLAIMS_REVIEW");
