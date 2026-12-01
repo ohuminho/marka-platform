@@ -1,7 +1,6 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { z } from "zod";
-import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
 
 const safeHttpUrl = z.string().url().max(2000).refine((value) => {
@@ -40,23 +39,10 @@ const updateSchema = z.object({
   status: z.enum(["APPROVED", "PAUSED", "REJECTED", "ENDED"]),
 });
 
-async function requireAdmin() {
-  const token = (await cookies()).get("marka_session")?.value;
-  const session = token ? await new SessionService().validate(token) : null;
-  if (!session) return { error: NextResponse.json({ message: "Authentication required." }, { status: 401 }) };
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, status: true, role: true },
-  });
-  if (!user || user.status !== "ACTIVE" || !["ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"].includes(user.role)) {
-    return { error: NextResponse.json({ message: "Administrative access required." }, { status: 403 }) };
-  }
-  return { user };
-}
+const requireAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 export async function GET() {
-  const auth = await requireAdmin();
+  const auth = await authorizeAdminPermission("ADMIN_ADS_READ");
   if ("error" in auth) return auth.error;
 
   try {
@@ -78,7 +64,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAdmin();
+  const auth = await authorizeAdminPermission("ADMIN_ADS_MANAGE");
   if ("error" in auth) return auth.error;
 
   try {
@@ -112,7 +98,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireAdmin();
+  const auth = await authorizeAdminPermission("ADMIN_ADS_MANAGE");
   if ("error" in auth) return auth.error;
 
   try {
