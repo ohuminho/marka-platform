@@ -1,22 +1,6 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-import {
-  AuthConfig,
-} from "@/core/authentication/auth.config";
-
-import {
-  SessionService,
-} from "@/core/auth/sessions/session.service";
-
-import {
-  AuthorizationService,
-} from "@/core/authorization/authorization.service";
-
-import {
-  Permissions,
-} from "@/core/authorization/permissions.catalog";
-
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import {
   settlementFinancialControlsService,
 } from "@/services/settlements/settlement-financial-controls.service";
@@ -25,50 +9,6 @@ export async function GET(
   request: Request
 ) {
   try {
-    const cookieStore =
-      await cookies();
-
-    const token =
-      cookieStore.get(
-        AuthConfig.cookies.name
-      )?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        {
-          message:
-            "Authentication required.",
-          code:
-            "AUTHENTICATION_REQUIRED",
-        },
-        {
-          status: 401,
-        }
-      );
-    }
-
-    const sessionService =
-      new SessionService();
-
-    const session =
-      await sessionService.validate(
-        token
-      );
-
-    if (!session) {
-      return NextResponse.json(
-        {
-          message:
-            "Invalid or expired session.",
-          code:
-            "INVALID_SESSION",
-        },
-        {
-          status: 401,
-        }
-      );
-    }
-
     const url =
       new URL(
         request.url
@@ -93,29 +33,11 @@ export async function GET(
       );
     }
 
-    const authorization =
-      new AuthorizationService();
-
-    const authorized =
-      await authorization.hasPermission(
-        session.userId,
-        Permissions.ADMIN_ACCESS,
-        organizationId
-      );
-
-    if (!authorized) {
-      return NextResponse.json(
-        {
-          message:
-            "You are not authorized to access settlement financial controls.",
-          code:
-            "SETTLEMENT_CONTROLS_FORBIDDEN",
-        },
-        {
-          status: 403,
-        }
-      );
-    }
+    const authorization = await authorizeAdminPermission(
+      "ADMIN_FINANCE_READ",
+      { scope: "selected-organization", organizationId },
+    );
+    if ("error" in authorization) return authorization.error;
 
     const result =
       await settlementFinancialControlsService.inspect(
