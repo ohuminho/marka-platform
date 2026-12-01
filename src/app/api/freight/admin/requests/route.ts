@@ -1,11 +1,9 @@
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 
-import { AuthConfig } from "@/core/authentication/auth.config";
-import { SessionService } from "@/core/auth/sessions/session.service";
-import { authorizationService } from "@/core/authorization/authorization.service";
 import { prisma } from "@/database/client/prisma";
 import { calculateSplit } from "@/services/mobility/pricing/mobility-split.service";
 
@@ -22,38 +20,10 @@ const exceptionReviewSchema = z.object({
   note: z.string().trim().min(5).max(2000),
 });
 
-async function authorizeAdmin() {
-  const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
-  if (!token) return { error: NextResponse.json({ message: "Autenticação necessária." }, { status: 401 }) };
-
-  const session = await new SessionService().validate(token);
-  if (!session) return { error: NextResponse.json({ message: "Sessão inválida." }, { status: 401 }) };
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, status: true, isFounder: true },
-  });
-  const requestHeaders = await headers();
-  const organizationId = requestHeaders.get("x-organization-id")?.trim();
-
-  if (!user || user.status !== "ACTIVE" || !organizationId) {
-    return { error: NextResponse.json({ message: "É necessária uma sessão ativa com organização selecionada." }, { status: 403 }) };
-  }
-
-  const hasAdminAccess = user.isFounder || await authorizationService.hasPermission(
-    user.id,
-    "ADMIN_ACCESS",
-    organizationId,
-  );
-  if (!hasAdminAccess) {
-    return { error: NextResponse.json({ message: "Apenas administradores autorizados podem gerir cotações de carga." }, { status: 403 }) };
-  }
-
-  return { user, organizationId };
-}
+const authorizeAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission, { scope: "selected-organization" });
 
 export async function GET() {
-  const auth = await authorizeAdmin();
+  const auth = await authorizeAdmin("ADMIN_FREIGHT_READ");
   if ("error" in auth) return auth.error;
 
   const now = new Date();
@@ -200,7 +170,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await authorizeAdmin();
+  const auth = await authorizeAdmin("ADMIN_FREIGHT_MANAGE");
   if ("error" in auth) return auth.error;
 
   const body = await request.json().catch(() => null);
