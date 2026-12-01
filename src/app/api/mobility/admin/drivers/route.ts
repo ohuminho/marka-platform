@@ -1,10 +1,8 @@
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AuthConfig } from "@/core/authentication/auth.config";
-import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
-import { authorizationService } from "@/core/authorization/authorization.service";
 
 export const dynamic = "force-dynamic";
 
@@ -17,27 +15,7 @@ const decisionSchema = z.object({
   reason: z.string().trim().max(2000).optional(),
 });
 
-async function authorizeAdmin() {
-  const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
-  if (!token) return { error: NextResponse.json({ message: "Autenticação necessária." }, { status: 401 }) };
-  const session = await new SessionService().validate(token);
-  if (!session) return { error: NextResponse.json({ message: "Sessão inválida." }, { status: 401 }) };
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, status: true, isFounder: true } });
-  const requestHeaders = await headers();
-  const organizationId = requestHeaders.get("x-organization-id")?.trim();
-  if (!user || user.status !== "ACTIVE" || !organizationId) {
-    return { error: NextResponse.json({ message: "É necessária uma sessão ativa com organização selecionada." }, { status: 403 }) };
-  }
-  const hasAdminAccess = user.isFounder || await authorizationService.hasPermission(
-    user.id,
-    "ADMIN_ACCESS",
-    organizationId,
-  );
-  if (!hasAdminAccess) {
-    return { error: NextResponse.json({ message: "Apenas administradores autorizados desta organização podem rever motoristas." }, { status: 403 }) };
-  }
-  return { user, session, organizationId };
-}
+const authorizeAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission, { scope: "selected-organization" });
 
 function isCurrentVerified(items: Array<{ documentType: string; status: string; documentExpiry: Date | null; reviewedBy: string | null }>, type: string, now: Date, driverUserId: string) {
   return items.some((item) =>
@@ -49,7 +27,7 @@ function isCurrentVerified(items: Array<{ documentType: string; status: string; 
 }
 
 export async function GET() {
-  const auth = await authorizeAdmin();
+  const auth = await authorizeAdmin("ADMIN_MOBILITY_READ");
   if ("error" in auth) return auth.error;
   const drivers = await prisma.mobilityDriver.findMany({
     where: { organizationId: auth.organizationId },
@@ -78,7 +56,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await authorizeAdmin();
+  const auth = await authorizeAdmin("ADMIN_MOBILITY_REVIEW");
   if ("error" in auth) return auth.error;
   const parsed = decisionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ message: "Decisão de revisão inválida.", errors: parsed.error.flatten().fieldErrors }, { status: 400 });
