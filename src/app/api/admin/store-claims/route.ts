@@ -1,24 +1,14 @@
-import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { z } from "zod";
-import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
 
 export const dynamic = "force-dynamic";
 
-async function authorize() {
-  const token = (await cookies()).get("marka_session")?.value;
-  const session = token ? await new SessionService().validate(token) : null;
-  if (!session) return { error: NextResponse.json({ message: "Autenticação necessária." }, { status: 401 }) };
-  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, role: true, status: true, isFounder: true } });
-  if (!user || user.status !== "ACTIVE" || !(user.isFounder || ["ADMIN", "SUPER_ADMIN"].includes(user.role))) {
-    return { error: NextResponse.json({ message: "Apenas administradores autorizados podem rever reivindicações." }, { status: 403 }) };
-  }
-  return { user };
-}
+const authorize = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 export async function GET() {
-  const auth = await authorize();
+  const auth = await authorizeAdminPermission("ADMIN_STORE_CLAIMS_REVIEW");
   if ("error" in auth) return auth.error;
   const claims = await prisma.storeClaimRequest.findMany({
     include: {
