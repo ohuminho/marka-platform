@@ -48,7 +48,8 @@ const REQUIRED_MOTORCYCLE_DOCUMENTS = [
   { documentType: "VEHICLE_OWNERSHIP", label: "Título de propriedade ou documento que legitime a posse do motociclo" },
   { documentType: "VEHICLE_INSURANCE", label: "Seguro obrigatório com cobertura aplicável ao transporte remunerado" },
   { documentType: "VEHICLE_INSPECTION", label: "Comprovativo da vistoria do veículo para atribuição ou substituição da licença de moto-táxi" },
-  { documentType: "VEHICLE_SERVICE_LICENSE", label: "Licença do veículo para exercício da actividade de moto-táxi (validade legal aplicável)" },
+  { documentType: "VEHICLE_SERVICE_LICENSE", label: "Licença do veículo para exercício da actividade de moto-táxi, com município e praça/rotas autorizadas identificados" },
+  { documentType: "VEHICLE_IDENTIFICATION_MARKINGS", label: "Fotografia dos distintivos obrigatórios no tanque: número da licença e inscrição «Moto-Táxi»" },
 ] as const;
 
 const requiredVehicleDocuments = (type?: string) =>
