@@ -47,6 +47,14 @@ async function main(): Promise<void> {
     new URL("../../../src/services/mobility/matching/mobility-matching.service.ts", import.meta.url),
     "utf8",
   );
+  const adminDrivers = await readFile(
+    new URL("../../../src/app/api/mobility/admin/drivers/route.ts", import.meta.url),
+    "utf8",
+  );
+  const adminDriversPage = await readFile(
+    new URL("../../../src/app/app/admin/mobility/drivers/page.tsx", import.meta.url),
+    "utf8",
+  );
 
   assert.match(route, /url\.searchParams\.set\("q", rawQuery\)/);
   assert.match(route, /url\.searchParams\.set\("lat", "-8\.83"\)/);
@@ -106,6 +114,11 @@ async function main(): Promise<void> {
   assert.match(complianceUpload, /verification\.count === 0/);
   assert.match(mobilityMatching, /currentVerifiedDocument\("MOTOTAXI_PROFESSIONAL_CARD"\)/);
   assert.match(mobilityMatching, /vehicle: \{ type: "MOTORCYCLE" \}/);
+  assert.match(adminDrivers, /MOTORCYCLE_DRIVER_DOCUMENTS/);
+  assert.match(adminDrivers, /primaryVehicle\?\.type === "MOTORCYCLE"/);
+  assert.match(adminDriversPage, /driver\.vehicle\?\.type === "MOTORCYCLE"/);
+  assert.match(adminDriversPage, /MOTOTAXI_PROFESSIONAL_CARD/);
+  assert.match(adminDriversPage, /Vistoria do veículo moto-táxi/);
   assert.equal(isPointInsideAngola(13.24395, -8.82727), true, "valid passenger GPS in Luanda must be accepted");
   assert.equal(isPointInsideAngola(15.31, -4.32), false, "a map selection in Kinshasa must be rejected");
 }
