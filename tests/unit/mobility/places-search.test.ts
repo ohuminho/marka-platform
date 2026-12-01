@@ -122,6 +122,9 @@ async function main(): Promise<void> {
   assert.match(complianceUpload, /"MOTOTAXI_PROFESSIONAL_CARD"/);
   assert.match(complianceUpload, /MOTOTAXI_VEHICLE_REQUIRED/);
   assert.match(complianceUpload, /verification\.count === 0/);
+  assert.match(complianceUpload, /MOTOTAXI_CARD_EXPIRY_REQUIRED/);
+  assert.match(complianceUpload, /MOTOTAXI_VEHICLE_LICENSE_EXPIRY_REQUIRED/);
+  assert.match(driverOnboarding, /expiryRequired/);
   assert.match(mobilityMatching, /currentVerifiedDocument\("MOTOTAXI_PROFESSIONAL_CARD"\)/);
   assert.match(mobilityMatching, /vehicle: \{ type: "MOTORCYCLE" \}/);
   assert.match(adminDrivers, /MOTORCYCLE_DRIVER_DOCUMENTS/);
