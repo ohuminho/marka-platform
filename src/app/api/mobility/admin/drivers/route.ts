@@ -9,6 +9,7 @@ import { authorizationService } from "@/core/authorization/authorization.service
 export const dynamic = "force-dynamic";
 
 const DRIVER_DOCUMENTS = ["IDENTITY_DOCUMENT", "DRIVING_LICENSE", "CRIMINAL_RECORD"];
+const MOTORCYCLE_DRIVER_DOCUMENTS = ["MOTOTAXI_PROFESSIONAL_CARD"];
 const VEHICLE_DOCUMENTS = ["VEHICLE_REGISTRATION", "VEHICLE_OWNERSHIP", "VEHICLE_INSURANCE", "VEHICLE_INSPECTION", "VEHICLE_SERVICE_LICENSE"];
 const decisionSchema = z.object({
   driverId: z.string().uuid(),
@@ -97,8 +98,11 @@ export async function PATCH(request: Request) {
 
   if (status === "ACTIVE") {
     const now = new Date();
-    const missingDriverDocuments = DRIVER_DOCUMENTS.filter((type) => !isCurrentVerified(driver.verifications, type, now, driver.userId));
     const primaryVehicle = driver.vehicles[0]?.vehicle;
+    const driverRequirements = primaryVehicle?.type === "MOTORCYCLE"
+      ? [...DRIVER_DOCUMENTS, ...MOTORCYCLE_DRIVER_DOCUMENTS]
+      : DRIVER_DOCUMENTS;
+    const missingDriverDocuments = driverRequirements.filter((type) => !isCurrentVerified(driver.verifications, type, now, driver.userId));
     const missingVehicleDocuments = primaryVehicle ? VEHICLE_DOCUMENTS.filter((type) => !isCurrentVerified(primaryVehicle.verifications, type, now, driver.userId)) : ["VEHICLE_NOT_REGISTERED"];
     if (missingDriverDocuments.length || missingVehicleDocuments.length || !primaryVehicle) {
       return NextResponse.json({
