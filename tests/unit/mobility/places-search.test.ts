@@ -31,6 +31,22 @@ async function main(): Promise<void> {
     new URL("../../../src/app/api/mobility/driver/location/route.ts", import.meta.url),
     "utf8",
   );
+  const driverOnboarding = await readFile(
+    new URL("../../../src/app/api/mobility/driver/onboarding/route.ts", import.meta.url),
+    "utf8",
+  );
+  const vehicleOnboarding = await readFile(
+    new URL("../../../src/app/api/mobility/driver/vehicle/route.ts", import.meta.url),
+    "utf8",
+  );
+  const complianceUpload = await readFile(
+    new URL("../../../src/app/api/compliance/upload/route.ts", import.meta.url),
+    "utf8",
+  );
+  const mobilityMatching = await readFile(
+    new URL("../../../src/services/mobility/matching/mobility-matching.service.ts", import.meta.url),
+    "utf8",
+  );
 
   assert.match(route, /url\.searchParams\.set\("q", rawQuery\)/);
   assert.match(route, /url\.searchParams\.set\("lat", "-8\.83"\)/);
@@ -78,6 +94,15 @@ async function main(): Promise<void> {
   assert.match(freight, /isPointInsideAngola\(value\.destination\.longitude, value\.destination\.latitude\)/);
   assert.match(driverLocation, /isPointInsideAngola\(longitude, latitude\)/);
   assert.match(driverLocation, /DRIVER_LOCATION_OUTSIDE_ANGOLA/);
+  assert.match(driverOnboarding, /MOTOTAXI_PROFESSIONAL_CARD/);
+  assert.match(driverOnboarding, /primaryVehicle\?\.type === "MOTORCYCLE"/);
+  assert.match(vehicleOnboarding, /REQUIRED_MOTORCYCLE_DOCUMENTS/);
+  assert.match(vehicleOnboarding, /Comprovativo da vistoria do veículo/);
+  assert.match(vehicleOnboarding, /Licença do veículo para exercício da actividade de moto-táxi/);
+  assert.match(vehicleOnboarding, /AO_DECREE_123_22_MOTOTAXI/);
+  assert.match(complianceUpload, /"MOTOTAXI_PROFESSIONAL_CARD"/);
+  assert.match(mobilityMatching, /currentVerifiedDocument\("MOTOTAXI_PROFESSIONAL_CARD"\)/);
+  assert.match(mobilityMatching, /vehicle: \{ type: "MOTORCYCLE" \}/);
   assert.equal(isPointInsideAngola(13.24395, -8.82727), true, "valid passenger GPS in Luanda must be accepted");
   assert.equal(isPointInsideAngola(15.31, -4.32), false, "a map selection in Kinshasa must be rejected");
 }
