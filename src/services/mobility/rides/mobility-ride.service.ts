@@ -7,6 +7,7 @@ import {
 } from "@prisma/client";
 
 import { prisma } from "@/database/client/prisma";
+import { isPointInsideAngola } from "@/core/geo/is-point-inside-angola";
 
 import {
   isTerminalRideStatus,
@@ -1459,6 +1460,13 @@ export class MobilityRideService {
       throw new MobilityDomainError(
         `Invalid ${label} longitude.`,
         "INVALID_RIDE_LONGITUDE"
+      );
+    }
+
+    if (!isPointInsideAngola(longitude, latitude)) {
+      throw new MobilityDomainError(
+        `The ${label} location must be inside Angola.`,
+        "MOBILITY_LOCATION_OUTSIDE_ANGOLA"
       );
     }
   }
