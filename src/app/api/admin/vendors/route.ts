@@ -17,7 +17,6 @@ export async function GET() {
   const auth = await authorizeAdminPermission("ADMIN_VENDORS_READ");
   if ("error" in auth) return auth.error;
   const vendors = await prisma.vendor.findMany({
-    where: { organizationId: auth.organizationId },
     include: {
       owner: { select: { id: true, name: true, email: true, phoneVerifiedAt: true } },
       organization: { select: { id: true, name: true } },
@@ -45,8 +44,8 @@ export async function PATCH(request: Request) {
   const { vendorId, status, reason } = parsed.data;
   if (status !== "ACTIVE" && !reason) return NextResponse.json({ message: "Indique o motivo da suspensão ou rejeição." }, { status: 422 });
 
-  const vendor = await prisma.vendor.findFirst({
-    where: { id: vendorId, organizationId: auth.organizationId },
+  const vendor = await prisma.vendor.findUnique({
+    where: { id: vendorId },
     include: { store: true, owner: { select: { id: true, phoneVerifiedAt: true } } },
   });
   if (!vendor) return NextResponse.json({ message: "Candidatura de loja não encontrada." }, { status: 404 });
