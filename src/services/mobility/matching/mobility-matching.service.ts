@@ -77,6 +77,20 @@ export class MobilityMatchingService {
           AND: [
             ...requiredDriverDocuments.map(currentVerifiedDocument),
             {
+              OR: [
+                {
+                  vehicles: {
+                    none: {
+                      isPrimary: true,
+                      activeUntil: null,
+                      vehicle: { type: "MOTORCYCLE" },
+                    },
+                  },
+                },
+                currentVerifiedDocument("MOTOTAXI_PROFESSIONAL_CARD"),
+              ],
+            },
+            {
               vehicles: {
                 some: {
                   isPrimary: true,
