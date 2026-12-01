@@ -276,9 +276,26 @@ export default function Sidebar() {
     hasAnyPermission,
   } = useAuth();
 
-  // Verified platform founder receives global control navigation.
+  // Delegated staff receive the administration workspace from their
+  // organization-scoped RBAC roles, even when their base account role is CUSTOMER.
+  const delegatedAdminRoles = [
+    "SUPPORT_OPERATOR",
+    "MARKETPLACE_OPERATOR",
+    "MOBILITY_OPERATOR",
+    "TRUST_OPERATOR",
+    "ANALYST_READONLY",
+    "FINANCE_AUDITOR_READONLY",
+    "COMPLIANCE_REVIEWER",
+  ];
+  const hasDelegatedAdminRole = authorization.roles.some((roleName) =>
+    delegatedAdminRoles.includes(roleName)
+  );
   const role =
-    user?.isFounder ? "SUPER_ADMIN" : user?.role || "CUSTOMER";
+    user?.isFounder
+      ? "SUPER_ADMIN"
+      : hasDelegatedAdminRole || user?.role === "ADMIN"
+        ? "ADMIN"
+        : user?.role || "CUSTOMER";
 
   const configuredSections: NavigationSection[] =
     (NavigationConfig[
