@@ -35,13 +35,24 @@ const schema = z.object({
   }
 });
 
-const REQUIRED = [
-  { documentType: "VEHICLE_REGISTRATION", label: "Livrete / documento de registo do veículo" },
-  { documentType: "VEHICLE_OWNERSHIP", label: "Título de propriedade ou autorização de uso" },
-  { documentType: "VEHICLE_INSURANCE", label: "Seguro automóvel obrigatório e cobertura aplicável" },
-  { documentType: "VEHICLE_INSPECTION", label: "Inspeção técnica válida, quando aplicável" },
-  { documentType: "VEHICLE_SERVICE_LICENSE", label: "Licença/autorização para o serviço, quando exigida" },
+const REQUIRED_CAR_DOCUMENTS = [
+  { documentType: "VEHICLE_REGISTRATION", label: "Livrete / documento de registo do automóvel" },
+  { documentType: "VEHICLE_OWNERSHIP", label: "Título de propriedade ou autorização de uso do automóvel" },
+  { documentType: "VEHICLE_INSURANCE", label: "Seguro obrigatório com cobertura aplicável ao transporte remunerado" },
+  { documentType: "VEHICLE_INSPECTION", label: "Inspeção técnica válida, quando legalmente aplicável" },
+  { documentType: "VEHICLE_SERVICE_LICENSE", label: "Licença/autorização para o serviço, quando legalmente exigida" },
 ] as const;
+
+const REQUIRED_MOTORCYCLE_DOCUMENTS = [
+  { documentType: "VEHICLE_REGISTRATION", label: "Livrete ou verbete do motociclo" },
+  { documentType: "VEHICLE_OWNERSHIP", label: "Título de propriedade ou documento que legitime a posse do motociclo" },
+  { documentType: "VEHICLE_INSURANCE", label: "Seguro obrigatório com cobertura aplicável ao transporte remunerado" },
+  { documentType: "VEHICLE_INSPECTION", label: "Comprovativo da vistoria do veículo para atribuição ou substituição da licença de moto-táxi" },
+  { documentType: "VEHICLE_SERVICE_LICENSE", label: "Licença do veículo para exercício da actividade de moto-táxi (validade legal aplicável)" },
+] as const;
+
+const requiredVehicleDocuments = (type?: string) =>
+  type === "MOTORCYCLE" ? REQUIRED_MOTORCYCLE_DOCUMENTS : REQUIRED_CAR_DOCUMENTS;
 
 async function getSession() {
   const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
@@ -58,9 +69,9 @@ export async function GET(request: Request) {
     where: { userId: session.userId, organizationId },
     include: { vehicles: { where: { activeUntil: null }, include: { vehicle: { include: { verifications: true } } } } },
   });
-  if (!driver) return NextResponse.json({ vehicle: null, requiredVehicleDocuments: REQUIRED });
+  if (!driver) return NextResponse.json({ vehicle: null, requiredVehicleDocuments: REQUIRED_CAR_DOCUMENTS });
   const primary = driver.vehicles.find((item) => item.isPrimary) ?? driver.vehicles[0];
-  return NextResponse.json({ vehicle: primary?.vehicle ?? null, requiredVehicleDocuments: REQUIRED }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
+  return NextResponse.json({ vehicle: primary?.vehicle ?? null, requiredVehicleDocuments: requiredVehicleDocuments(primary?.vehicle.type) }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
 }
 
 export async function POST(request: Request) {
@@ -124,7 +135,8 @@ export async function POST(request: Request) {
         });
       }
 
-      for (const requirement of REQUIRED) {
+      const vehicleRequirements = requiredVehicleDocuments(input.type);
+      for (const requirement of vehicleRequirements) {
         const existingVerification = await tx.mobilityVehicleVerification.findFirst({
           where: { vehicleId: vehicle.id, documentType: requirement.documentType },
           select: { id: true },
@@ -140,12 +152,33 @@ export async function POST(request: Request) {
           });
         }
       }
+      if (input.type === "MOTORCYCLE") {
+        const professionalCard = await tx.mobilityDriverVerification.findFirst({
+          where: { driverId: driver.id, documentType: "MOTOTAXI_PROFESSIONAL_CARD" },
+          select: { id: true },
+        });
+        if (!professionalCard) {
+          await tx.mobilityDriverVerification.create({
+            data: {
+              driverId: driver.id,
+              documentType: "MOTOTAXI_PROFESSIONAL_CARD",
+              status: "PENDING",
+              metadata: {
+                requirementLabel: "Carteira profissional de moto-taxista emitida pela entidade competente",
+                source: "AO_DECREE_123_22_MOTOTAXI",
+                documentSubmitted: false,
+              },
+            },
+          });
+        }
+      }
+
       return tx.mobilityVehicle.findUniqueOrThrow({
         where: { id: vehicle.id },
         include: { verifications: true },
       });
     });
-    return NextResponse.json({ vehicle: result, requiredVehicleDocuments: REQUIRED }, { status: 201, headers: { "Cache-Control": "private, no-store, max-age=0" } });
+    return NextResponse.json({ vehicle: result, requiredVehicleDocuments: vehicleRequirements }, { status: 201, headers: { "Cache-Control": "private, no-store, max-age=0" } });
   } catch (error) {
     console.error("[MARKA_DRIVER_VEHICLE_ONBOARDING]", error instanceof Error ? error.message : "unknown error");
     return NextResponse.json({ message: "Não foi possível guardar os dados do veículo." }, { status: 500 });
