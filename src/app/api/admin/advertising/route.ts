@@ -39,7 +39,6 @@ const updateSchema = z.object({
   status: z.enum(["APPROVED", "PAUSED", "REJECTED", "ENDED"]),
 });
 
-const requireAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 export async function GET() {
   const auth = await authorizeAdminPermission("ADMIN_ADS_READ");
