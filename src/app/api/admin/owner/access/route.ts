@@ -14,6 +14,7 @@ const roleTemplates = {
   MOBILITY_OPERATOR: ["ADMIN_MOBILITY_READ", "ADMIN_MOBILITY_REVIEW", "ADMIN_FREIGHT_READ", "ADMIN_FREIGHT_MANAGE"],
   TRUST_OPERATOR: ["ADMIN_USERS_READ", "ADMIN_TRUST_READ", "ADMIN_TRUST_MANAGE"],
   ANALYST_READONLY: ["ADMIN_GROWTH_READ", "ADMIN_REPORTS_READ"],
+  FINANCE_AUDITOR_READONLY: ["ADMIN_FINANCE_READ"],
 } as const;
 
 const roleDescriptions: Record<keyof typeof roleTemplates, string> = {
@@ -22,6 +23,7 @@ const roleDescriptions: Record<keyof typeof roleTemplates, string> = {
   MOBILITY_OPERATOR: "Motoristas, prestadores e operações de carga",
   TRUST_OPERATOR: "Confiança, segurança e moderação de contas",
   ANALYST_READONLY: "Consulta de indicadores e relatórios, sem alterações",
+  FINANCE_AUDITOR_READONLY: "Consulta de controlos financeiros e liquidações, sem executar pagamentos",
 };
 
 const NO_STORE = { "Cache-Control": "private, no-store, max-age=0" };
@@ -75,6 +77,29 @@ async function syncRoleTemplates(organizationId: string) {
           create: { roleId: role.id, permissionId },
         });
       }
+    }
+
+    const legacyAdminRole = await tx.role.findFirst({
+      where: { organizationId, name: "ADMIN" },
+      select: { id: true },
+    });
+    if (legacyAdminRole) {
+      await tx.rolePermission.deleteMany({
+        where: {
+          roleId: legacyAdminRole.id,
+          permission: {
+            action: {
+              in: [
+                "PAYMENT_PROCESS",
+                "WALLET_MANAGE",
+                "SETTLEMENT_PAYOUT_EXECUTE",
+                "SETTLEMENT_RECONCILIATION_EXECUTE",
+                "SETTLEMENT_RECONCILIATION_RESOLVE",
+              ],
+            },
+          },
+        },
+      });
     }
   });
 }
