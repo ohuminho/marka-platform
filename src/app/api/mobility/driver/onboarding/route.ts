@@ -32,6 +32,11 @@ const REQUIRED_DRIVER_DOCUMENTS = [
   },
 ] as const;
 
+const MOTOTAXI_DRIVER_DOCUMENT = {
+  documentType: "MOTOTAXI_PROFESSIONAL_CARD",
+  label: "Carteira profissional de moto-taxista emitida pela entidade competente (obrigatória para moto-táxi)",
+} as const;
+
 export async function GET(request: Request) {
   const cookieStore = await cookies();
   const sessionToken = cookieStore.get(AuthConfig.cookies.name)?.value;
@@ -54,9 +59,14 @@ export async function GET(request: Request) {
     include: { verifications: { orderBy: { createdAt: "desc" } }, vehicles: { include: { vehicle: { include: { verifications: true } } } } },
   });
 
+  const primaryVehicle = driver?.vehicles.find((assignment) => assignment.isPrimary && assignment.activeUntil === null)?.vehicle;
+  const requiredDriverDocuments = primaryVehicle?.type === "MOTORCYCLE"
+    ? [...REQUIRED_DRIVER_DOCUMENTS, MOTOTAXI_DRIVER_DOCUMENT]
+    : REQUIRED_DRIVER_DOCUMENTS;
+
   return NextResponse.json({
     driver,
-    requiredDriverDocuments: REQUIRED_DRIVER_DOCUMENTS,
+    requiredDriverDocuments,
     requiredVehicleDocuments: [
       "LIVRETE OU TÍTULO DE PROPRIEDADE",
       "AUTORIZAÇÃO/DECLARAÇÃO DE USO SE O VEÍCULO PERTENCER A TERCEIRO",
