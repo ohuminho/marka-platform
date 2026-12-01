@@ -173,6 +173,7 @@ export async function POST(
       new AuthorizationService();
 
     const authorized =
+      session.isFounder ||
       await authorization.hasPermission(
         session.userId,
         Permissions.SETTLEMENT_PAYOUT_EXECUTE,
