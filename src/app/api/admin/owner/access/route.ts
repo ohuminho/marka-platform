@@ -89,17 +89,7 @@ async function syncRoleTemplates(organizationId: string) {
       await tx.rolePermission.deleteMany({
         where: {
           roleId: legacyAdminRole.id,
-          permission: {
-            action: {
-              in: [
-                "PAYMENT_PROCESS",
-                "WALLET_MANAGE",
-                "SETTLEMENT_PAYOUT_EXECUTE",
-                "SETTLEMENT_RECONCILIATION_EXECUTE",
-                "SETTLEMENT_RECONCILIATION_RESOLVE",
-              ],
-            },
-          },
+          permission: { action: { not: "USER_READ" } },
         },
       });
     }
@@ -228,7 +218,7 @@ export async function POST(request: Request) {
         select: { id: true, email: true, name: true, status: true, role: true, isFounder: true },
       });
       if (!target || target.status !== "ACTIVE") return deny("Não existe uma conta activa com esse endereço de e-mail.", 404);
-      if (target.isFounder || ["ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"].includes(target.role.toUpperCase())) {
+      if (target.isFounder || ["SUPER_ADMIN", "SYSTEM_ADMIN"].includes(target.role.toUpperCase())) {
         return deny("Esta conta é privilegiada e não pode receber perfis operacionais por este fluxo.", 409);
       }
       if (target.id === auth.userId) return deny("O proprietário não pode atribuir perfis operacionais à própria conta.", 409);
