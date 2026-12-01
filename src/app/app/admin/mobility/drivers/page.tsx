@@ -28,6 +28,7 @@ const label: Record<string, string> = {
   VEHICLE_INSURANCE: "Seguro",
   VEHICLE_INSPECTION: "Inspeção técnica",
   VEHICLE_SERVICE_LICENSE: "Licença de serviço",
+  VEHICLE_IDENTIFICATION_MARKINGS: "Distintivos do veículo moto-táxi",
 };
 
 function currentVerified(document: Document) {
@@ -111,7 +112,9 @@ export default function AdminMobilityDriversPage() {
         const requiredDriver = driver.vehicle?.type === "MOTORCYCLE"
           ? ["IDENTITY_DOCUMENT", "DRIVING_LICENSE", "CRIMINAL_RECORD", "MOTOTAXI_PROFESSIONAL_CARD"]
           : ["IDENTITY_DOCUMENT", "DRIVING_LICENSE", "CRIMINAL_RECORD"];
-        const requiredVehicle = ["VEHICLE_REGISTRATION", "VEHICLE_OWNERSHIP", "VEHICLE_INSURANCE", "VEHICLE_INSPECTION", "VEHICLE_SERVICE_LICENSE"];
+        const requiredVehicle = driver.vehicle?.type === "MOTORCYCLE"
+          ? ["VEHICLE_REGISTRATION", "VEHICLE_OWNERSHIP", "VEHICLE_INSURANCE", "VEHICLE_INSPECTION", "VEHICLE_SERVICE_LICENSE", "VEHICLE_IDENTIFICATION_MARKINGS"]
+          : ["VEHICLE_REGISTRATION", "VEHICLE_OWNERSHIP", "VEHICLE_INSURANCE", "VEHICLE_INSPECTION", "VEHICLE_SERVICE_LICENSE"];
         const missingDriver = requiredDriver.filter((type) => !driver.verifications.some((item) => item.documentType === type && currentVerified(item)));
         const missingVehicle = !driver.vehicle ? ["VEHICLE_NOT_REGISTERED"] : requiredVehicle.filter((type) => !driver.vehicle!.verifications.some((item) => item.documentType === type && currentVerified(item)));
         const canActivate = missingDriver.length === 0 && missingVehicle.length === 0 && !!driver.vehicle;
