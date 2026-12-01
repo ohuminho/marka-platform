@@ -289,11 +289,24 @@ export function AuthProvider({
               )
           );
 
+        const delegatedAdminRoles = [
+          "SUPPORT_OPERATOR",
+          "MARKETPLACE_OPERATOR",
+          "MOBILITY_OPERATOR",
+          "TRUST_OPERATOR",
+          "ANALYST_READONLY",
+          "FINANCE_AUDITOR_READONLY",
+          "COMPLIANCE_REVIEWER",
+        ];
+        const hasDelegatedAdminRole = Array.isArray(data.authorization?.roles) &&
+          data.authorization.roles.some((roleName: string) => delegatedAdminRoles.includes(roleName));
+
         const preferredOrganizationId =
-          storedOrganizationExists
-            ? storedOrganizationId!
-            : serverOrganizationId ??
-              nextOrganizations[0]?.id;
+          hasDelegatedAdminRole && serverOrganizationId
+            ? serverOrganizationId
+            : storedOrganizationExists
+              ? storedOrganizationId!
+              : serverOrganizationId ?? nextOrganizations[0]?.id;
 
         if (
           preferredOrganizationId &&
