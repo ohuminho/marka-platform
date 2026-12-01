@@ -3,7 +3,6 @@ import { authorizeAdminPermission } from "@/core/authorization/admin-authorizati
 import { z } from "zod";
 import { prisma } from "@/database/client/prisma";
 
-const requireAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 const schema = z.object({ signalId: z.string().uuid(), action: z.enum(["WARNING", "SUSPEND", "REINSTATE", "ACCEPT_APPEAL", "REJECT_APPEAL"]), reason: z.string().trim().min(20).max(1000), appealEventId: z.string().uuid().optional() });
 
 export async function POST(request: Request) {
