@@ -99,6 +99,7 @@ async function main(): Promise<void> {
   assert.match(vehicleOnboarding, /REQUIRED_MOTORCYCLE_DOCUMENTS/);
   assert.match(vehicleOnboarding, /Comprovativo da vistoria do veículo/);
   assert.match(vehicleOnboarding, /Licença do veículo para exercício da actividade de moto-táxi/);
+  assert.match(vehicleOnboarding, /VEHICLE_CATEGORY_CHANGED/);
   assert.match(vehicleOnboarding, /AO_DECREE_123_22_MOTOTAXI/);
   assert.match(complianceUpload, /"MOTOTAXI_PROFESSIONAL_CARD"/);
   assert.match(mobilityMatching, /currentVerifiedDocument\("MOTOTAXI_PROFESSIONAL_CARD"\)/);
