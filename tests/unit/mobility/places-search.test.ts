@@ -102,6 +102,8 @@ async function main(): Promise<void> {
   assert.match(vehicleOnboarding, /VEHICLE_CATEGORY_CHANGED/);
   assert.match(vehicleOnboarding, /AO_DECREE_123_22_MOTOTAXI/);
   assert.match(complianceUpload, /"MOTOTAXI_PROFESSIONAL_CARD"/);
+  assert.match(complianceUpload, /MOTOTAXI_VEHICLE_REQUIRED/);
+  assert.match(complianceUpload, /verification\.count === 0/);
   assert.match(mobilityMatching, /currentVerifiedDocument\("MOTOTAXI_PROFESSIONAL_CARD"\)/);
   assert.match(mobilityMatching, /vehicle: \{ type: "MOTORCYCLE" \}/);
   assert.equal(isPointInsideAngola(13.24395, -8.82727), true, "valid passenger GPS in Luanda must be accepted");
