@@ -96,6 +96,7 @@ export async function POST(request: Request) {
       if (!acceptedTerms) return NextResponse.json({ message: "Aceita primeiro os Termos de Adesão do Motorista.", code: "DRIVER_TERMS_NOT_ACCEPTED" }, { status: 422 });
     }
     if (subjectType === "KYD" && documentType === "MOTOTAXI_PROFESSIONAL_CARD") {
+      if (!expiresRaw) return NextResponse.json({ message: "A data de validade da carteira profissional é obrigatória.", code: "MOTOTAXI_CARD_EXPIRY_REQUIRED" }, { status: 422 });
       if (!driver) return NextResponse.json({ message: "Inicia primeiro a candidatura de motorista.", code: "DRIVER_APPLICATION_REQUIRED" }, { status: 409 });
       const motorcycle = await prisma.mobilityDriverVehicle.findFirst({
         where: { driverId: driver.id, activeUntil: null, isPrimary: true, vehicle: { type: "MOTORCYCLE" } },
@@ -108,10 +109,13 @@ export async function POST(request: Request) {
       if (!driver) return NextResponse.json({ message: "Inicia primeiro a candidatura de motorista.", code: "DRIVER_APPLICATION_REQUIRED" }, { status: 409 });
       const primary = await prisma.mobilityDriverVehicle.findFirst({
         where: { driverId: driver.id, activeUntil: null, isPrimary: true },
-        select: { vehicleId: true },
+        select: { vehicleId: true, vehicle: { select: { type: true } } },
       });
       if (!primary) return NextResponse.json({ message: "Regista primeiro o veículo antes de carregar os documentos da viatura.", code: "VEHICLE_REGISTRATION_REQUIRED" }, { status: 409 });
       primaryVehicleId = primary.vehicleId;
+      if (documentType === "VEHICLE_SERVICE_LICENSE" && primary.vehicle.type === "MOTORCYCLE" && !expiresRaw) {
+        return NextResponse.json({ message: "A data de validade da licença do veículo moto-táxi é obrigatória.", code: "MOTOTAXI_VEHICLE_LICENSE_EXPIRY_REQUIRED" }, { status: 422 });
+      }
       const requiredVehicleDocument = await prisma.mobilityVehicleVerification.findFirst({
         where: { vehicleId: primaryVehicleId, documentType },
         select: { id: true },
