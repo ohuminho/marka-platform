@@ -1,10 +1,8 @@
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { AuthConfig } from "@/core/authentication/auth.config";
-import { SessionService } from "@/core/auth/sessions/session.service";
-import { authorizationService } from "@/core/authorization/authorization.service";
 import { prisma } from "@/database/client/prisma";
 
 export const dynamic = "force-dynamic";
@@ -26,35 +24,10 @@ const activeAssignmentStatuses = [
   "EXCEPTION",
 ] as const;
 
-async function authorizeAdmin() {
-  const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
-  if (!token) return { error: NextResponse.json({ message: "Autenticação necessária." }, { status: 401 }) };
-  const session = await new SessionService().validate(token);
-  if (!session) return { error: NextResponse.json({ message: "Sessão inválida." }, { status: 401 }) };
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, status: true, isFounder: true },
-  });
-  const requestHeaders = await headers();
-  const organizationId = requestHeaders.get("x-organization-id")?.trim();
-  if (!user || user.status !== "ACTIVE" || !organizationId) {
-    return { error: NextResponse.json({ message: "É necessária uma sessão activa com organização seleccionada." }, { status: 403 }) };
-  }
-
-  const hasAdminAccess = user.isFounder || await authorizationService.hasPermission(
-    user.id,
-    "ADMIN_ACCESS",
-    organizationId,
-  );
-  if (!hasAdminAccess) {
-    return { error: NextResponse.json({ message: "Apenas administradores autorizados podem gerir prestadores e viaturas." }, { status: 403 }) };
-  }
-  return { user, organizationId };
-}
+const authorizeAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission, { scope: "selected-organization" });
 
 export async function GET() {
-  const auth = await authorizeAdmin();
+  const auth = await authorizeAdmin("ADMIN_FREIGHT_READ");
   if ("error" in auth) return auth.error;
 
   const providers = await prisma.freightProvider.findMany({
@@ -131,7 +104,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await authorizeAdmin();
+  const auth = await authorizeAdmin("ADMIN_FREIGHT_MANAGE");
   if ("error" in auth) return auth.error;
 
   const parsed = decisionSchema.safeParse(await request.json().catch(() => null));
