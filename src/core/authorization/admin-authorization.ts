@@ -27,12 +27,14 @@ export const ADMIN_PERMISSIONS = [
   "ADMIN_PRIVATE_PROFESSIONALS_REVIEW",
   "ADMIN_AUTOMATION_RUN",
   "ADMIN_COMPLIANCE_READ",
+  "ADMIN_FINANCE_READ",
 ] as const;
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
 
 type AuthorizationOptions = {
   scope?: "platform" | "selected-organization";
+  organizationId?: string;
 };
 
 export type AdminAuthorization =
@@ -70,7 +72,7 @@ export async function authorizeAdminPermission(
 
   const requestHeaders = await headers();
   const requestedOrganizationId =
-    requestHeaders.get("x-organization-id")?.trim() || undefined;
+    options.organizationId?.trim() || requestHeaders.get("x-organization-id")?.trim() || undefined;
 
   const platformOrganization = await prisma.organization.findFirst({
     where: { slug: "marka-platform", status: "ACTIVE" },
