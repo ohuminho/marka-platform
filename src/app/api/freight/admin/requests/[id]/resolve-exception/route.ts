@@ -1,10 +1,8 @@
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { AuthConfig } from "@/core/authentication/auth.config";
-import { SessionService } from "@/core/auth/sessions/session.service";
-import { authorizationService } from "@/core/authorization/authorization.service";
 import { prisma } from "@/database/client/prisma";
 import { isFreightPostCompletionStatus } from "@/freight-engine/freight-exception-resolution";
 
@@ -33,39 +31,11 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
-  if (!token) {
-    return NextResponse.json({ message: "Autenticação necessária." }, { status: 401 });
-  }
-
-  const session = await new SessionService().validate(token);
-  if (!session) {
-    return NextResponse.json({ message: "Sessão inválida." }, { status: 401 });
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, status: true, isFounder: true },
-  });
   const requestHeaders = await headers();
-  const organizationId = requestHeaders.get("x-organization-id")?.trim();
-
-  if (!user || user.status !== "ACTIVE" || !organizationId) {
-    return NextResponse.json({
-      message: "É necessária uma sessão ativa com organização selecionada.",
-    }, { status: 403 });
-  }
-
-  const hasAdminAccess = user.isFounder || await authorizationService.hasPermission(
-    user.id,
-    "ADMIN_ACCESS",
-    organizationId,
-  );
-  if (!hasAdminAccess) {
-    return NextResponse.json({
-      message: "Apenas administradores autorizados podem resolver ocorrências.",
-    }, { status: 403 });
-  }
+  const auth = await authorizeAdminPermission("ADMIN_FREIGHT_MANAGE", { scope: "selected-organization" });
+  if ("error" in auth) return auth.error;
+  const user = { id: auth.userId };
+  const organizationId = auth.organizationId;
 
   const { id } = await context.params;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
