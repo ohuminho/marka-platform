@@ -45,6 +45,8 @@ const permissionLabels: Record<string, string> = {
   ADMIN_COMPLIANCE_READ: "Consultar conformidade",
   ADMIN_COMPLIANCE_MANAGE: "Rever e decidir conformidade",
   ADMIN_FINANCE_READ: "Consultar controlos financeiros e liquidações",
+  ADMIN_SUPPORT_READ: "Consultar todos os pedidos de suporte",
+  ADMIN_SUPPORT_MANAGE: "Responder e gerir pedidos de suporte",
   ADMIN_VENDORS_READ: "Consultar lojas",
   ADMIN_VENDORS_REVIEW: "Aprovar ou suspender lojas",
   ADMIN_STORE_CLAIMS_REVIEW: "Rever reivindicações de lojas",
