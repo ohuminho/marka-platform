@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { reserveApiRequests } from "@/core/security/api-rate-limit";
+import { isPointInsideAngola } from "@/core/geo/is-point-inside-angola";
 import { authenticateMobilityRequest } from "@/app/api/mobility/_lib/auth";
 import { AuthConfig } from "@/core/authentication/auth.config";
 import { SessionService } from "@/core/auth/sessions/session.service";
@@ -42,6 +43,19 @@ export async function GET(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         { message: "Route coordinates are invalid.", code: "MOBILITY_COORDINATES_INVALID" },
+        { status: 400 },
+      );
+    }
+
+    if (
+      !isPointInsideAngola(parsed.data.originLng, parsed.data.originLat) ||
+      !isPointInsideAngola(parsed.data.destinationLng, parsed.data.destinationLat)
+    ) {
+      return NextResponse.json(
+        {
+          message: "A MARKA Mobility só aceita pontos de partida e destino dentro de Angola.",
+          code: "MOBILITY_LOCATION_OUTSIDE_ANGOLA",
+        },
         { status: 400 },
       );
     }
