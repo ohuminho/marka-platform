@@ -161,14 +161,40 @@ export async function GET(
           membership.organizationId
       );
 
+    const platformMembership = user.memberships.find(
+      (membership) => membership.organization.slug === "marka-platform",
+    );
+    const delegatedAdminAssignment = platformMembership
+      ? await prisma.userRole.findFirst({
+          where: {
+            userId: user.id,
+            organizationId: platformMembership.organizationId,
+            role: {
+              status: "ACTIVE",
+              name: {
+                in: [
+                  "SUPPORT_OPERATOR",
+                  "MARKETPLACE_OPERATOR",
+                  "MOBILITY_OPERATOR",
+                  "TRUST_OPERATOR",
+                  "ANALYST_READONLY",
+                  "FINANCE_AUDITOR_READONLY",
+                  "COMPLIANCE_REVIEWER",
+                ],
+              },
+            },
+          },
+          select: { id: true },
+        })
+      : null;
+
     const organizationId =
       requestedOrganizationId &&
-      membershipOrganizationIds.includes(
-        requestedOrganizationId
-      )
+      membershipOrganizationIds.includes(requestedOrganizationId)
         ? requestedOrganizationId
-        : user.memberships[0]
-            ?.organizationId;
+        : delegatedAdminAssignment && platformMembership
+          ? platformMembership.organizationId
+          : user.memberships[0]?.organizationId;
 
     const authorization =
       await authorizationService.authorize(
