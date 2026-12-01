@@ -11,7 +11,6 @@ const decisionSchema = z.object({
   reason: z.string().trim().max(2000).optional(),
 });
 
-const authorize = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 export async function GET() {
   const auth = await authorizeAdminPermission("ADMIN_VENDORS_READ");
