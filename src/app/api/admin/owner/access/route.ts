@@ -9,12 +9,13 @@ import { prisma } from "@/database/client/prisma";
 export const dynamic = "force-dynamic";
 
 const roleTemplates = {
-  SUPPORT_OPERATOR: ["ADMIN_USERS_READ", "ADMIN_LEADS_READ", "ADMIN_LEADS_MANAGE", "ADMIN_COMPLIANCE_READ"],
+  SUPPORT_OPERATOR: ["ADMIN_USERS_READ", "ADMIN_LEADS_READ", "ADMIN_LEADS_MANAGE"],
   MARKETPLACE_OPERATOR: ["ADMIN_VENDORS_READ", "ADMIN_VENDORS_REVIEW", "ADMIN_STORE_CLAIMS_REVIEW", "ADMIN_ADS_READ", "ADMIN_ADS_MANAGE", "ADMIN_PRIVATE_PROFESSIONALS_REVIEW"],
   MOBILITY_OPERATOR: ["ADMIN_MOBILITY_READ", "ADMIN_MOBILITY_REVIEW", "ADMIN_FREIGHT_READ", "ADMIN_FREIGHT_MANAGE"],
   TRUST_OPERATOR: ["ADMIN_USERS_READ", "ADMIN_TRUST_READ", "ADMIN_TRUST_MANAGE"],
   ANALYST_READONLY: ["ADMIN_GROWTH_READ", "ADMIN_REPORTS_READ"],
   FINANCE_AUDITOR_READONLY: ["ADMIN_FINANCE_READ"],
+  COMPLIANCE_REVIEWER: ["ADMIN_COMPLIANCE_READ", "ADMIN_COMPLIANCE_MANAGE"],
 } as const;
 
 const roleDescriptions: Record<keyof typeof roleTemplates, string> = {
@@ -24,6 +25,7 @@ const roleDescriptions: Record<keyof typeof roleTemplates, string> = {
   TRUST_OPERATOR: "Confiança, segurança e moderação de contas",
   ANALYST_READONLY: "Consulta de indicadores e relatórios, sem alterações",
   FINANCE_AUDITOR_READONLY: "Consulta de controlos financeiros e liquidações, sem executar pagamentos",
+  COMPLIANCE_REVIEWER: "Revisão de identidade e conformidade documental",
 };
 
 const NO_STORE = { "Cache-Control": "private, no-store, max-age=0" };
