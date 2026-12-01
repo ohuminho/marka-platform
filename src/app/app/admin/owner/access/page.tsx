@@ -33,6 +33,7 @@ const roleLabels: Record<string, string> = {
   MOBILITY_OPERATOR: "Operações Mobility",
   TRUST_OPERATOR: "Confiança e segurança",
   ANALYST_READONLY: "Analista · leitura",
+  FINANCE_AUDITOR_READONLY: "Auditoria financeira · leitura",
 };
 
 const permissionLabels: Record<string, string> = {
@@ -41,6 +42,7 @@ const permissionLabels: Record<string, string> = {
   ADMIN_LEADS_READ: "Consultar pedidos comerciais",
   ADMIN_LEADS_MANAGE: "Actualizar pedidos comerciais",
   ADMIN_COMPLIANCE_READ: "Consultar conformidade",
+  ADMIN_FINANCE_READ: "Consultar controlos financeiros e liquidações",
   ADMIN_VENDORS_READ: "Consultar lojas",
   ADMIN_VENDORS_REVIEW: "Aprovar ou suspender lojas",
   ADMIN_STORE_CLAIMS_REVIEW: "Rever reivindicações de lojas",
