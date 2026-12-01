@@ -107,7 +107,7 @@ export async function GET() {
       }),
     ]);
 
-    const uniqueAssignments = new Map<string, { user: typeof assignments[number]["user"]; roles: string[]; since: Date }>();
+    const uniqueAssignments = new Map<string, { user: { id: string; name: string; email: string; role: string; status: string; isFounder: boolean }; roles: string[]; since: Date }>();
     for (const assignment of assignments) {
       if (assignment.user.isFounder) continue;
       const current = uniqueAssignments.get(assignment.user.id) ?? {
