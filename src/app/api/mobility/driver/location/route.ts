@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { MobilityDriverStatus, MobilityRideStatus } from "@prisma/client";
 import { prisma } from "@/database/client/prisma";
 import { authenticateMobilityRequest } from "@/app/api/mobility/_lib/auth";
+import { isPointInsideAngola } from "@/core/geo/is-point-inside-angola";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,9 @@ export async function POST(request: Request) {
   const { latitude, longitude, accuracyM, heading, speedKph } = body;
   if (!finite(latitude) || latitude < -90 || latitude > 90 || !finite(longitude) || longitude < -180 || longitude > 180) {
     return NextResponse.json({ message: "Coordenadas GPS inválidas.", code: "INVALID_GPS_COORDINATES" }, { status: 400 });
+  }
+  if (!isPointInsideAngola(longitude, latitude)) {
+    return NextResponse.json({ message: "A localização do motorista deve estar dentro de Angola.", code: "DRIVER_LOCATION_OUTSIDE_ANGOLA" }, { status: 400 });
   }
   if (accuracyM !== undefined && accuracyM !== null && (!finite(accuracyM) || accuracyM < 0 || accuracyM > 100000)) {
     return NextResponse.json({ message: "Precisão GPS inválida.", code: "INVALID_GPS_ACCURACY" }, { status: 400 });
