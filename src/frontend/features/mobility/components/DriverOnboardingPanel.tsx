@@ -210,6 +210,12 @@ export default function DriverOnboardingPanel() {
     if (!file) { setError("Seleciona primeiro o ficheiro que pretendes enviar."); return; }
     if (!termsAccepted) { setError("Aceita primeiro os Termos de Adesão."); return; }
     if (file.size > 10 * 1024 * 1024) { setError("O ficheiro excede o limite de 10 MB."); return; }
+    const expiryRequired = documentType === "MOTOTAXI_PROFESSIONAL_CARD" ||
+      (documentType === "VEHICLE_SERVICE_LICENSE" && vehicle?.type === "MOTORCYCLE");
+    if (expiryRequired && !expiryDates[documentType]) {
+      setError("Indica a data de validade do documento. A carteira profissional e a licença do veículo moto-táxi têm validade legal definida.");
+      return;
+    }
     const form = new FormData();
     form.set("file", file);
     form.set("subjectType", "KYD");
