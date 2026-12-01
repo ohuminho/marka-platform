@@ -49,6 +49,8 @@ const permissions = [
   "ADMIN_COMPLIANCE_READ",
   "ADMIN_COMPLIANCE_MANAGE",
   "ADMIN_FINANCE_READ",
+  "ADMIN_SUPPORT_READ",
+  "ADMIN_SUPPORT_MANAGE",
 ];
 
 const roles = [
@@ -270,9 +272,8 @@ async function main() {
               )
             : roleDefinition.name === "SUPPORT_OPERATOR"
               ? [
-                  "ADMIN_USERS_READ",
-                  "ADMIN_LEADS_READ",
-                  "ADMIN_LEADS_MANAGE",
+                  "ADMIN_SUPPORT_READ",
+                  "ADMIN_SUPPORT_MANAGE",
                 ]
               : roleDefinition.name === "MARKETPLACE_OPERATOR"
                 ? [
