@@ -27,6 +27,26 @@ const permissions = [
   "SETTLEMENT_RECONCILIATION_RESOLVE",
 
   "ADMIN_ACCESS",
+  "ADMIN_USERS_READ",
+  "ADMIN_USERS_MANAGE",
+  "ADMIN_VENDORS_READ",
+  "ADMIN_VENDORS_REVIEW",
+  "ADMIN_STORE_CLAIMS_REVIEW",
+  "ADMIN_MOBILITY_READ",
+  "ADMIN_MOBILITY_REVIEW",
+  "ADMIN_FREIGHT_READ",
+  "ADMIN_FREIGHT_MANAGE",
+  "ADMIN_ADS_READ",
+  "ADMIN_ADS_MANAGE",
+  "ADMIN_GROWTH_READ",
+  "ADMIN_REPORTS_READ",
+  "ADMIN_LEADS_READ",
+  "ADMIN_LEADS_MANAGE",
+  "ADMIN_TRUST_READ",
+  "ADMIN_TRUST_MANAGE",
+  "ADMIN_PRIVATE_PROFESSIONALS_REVIEW",
+  "ADMIN_AUTOMATION_RUN",
+  "ADMIN_COMPLIANCE_READ",
 ];
 
 const roles = [
@@ -49,6 +69,26 @@ const roles = [
   {
     name: "SUPER_ADMIN",
     description: "MARKA platform super administrator",
+  },
+  {
+    name: "SUPPORT_OPERATOR",
+    description: "Limited customer support and compliance operations",
+  },
+  {
+    name: "MARKETPLACE_OPERATOR",
+    description: "Marketplace moderation and merchant operations",
+  },
+  {
+    name: "MOBILITY_OPERATOR",
+    description: "Mobility and freight operational management",
+  },
+  {
+    name: "TRUST_OPERATOR",
+    description: "Trust, safety and account moderation",
+  },
+  {
+    name: "ANALYST_READONLY",
+    description: "Read-only growth and platform reporting",
   },
 ];
 
@@ -201,14 +241,9 @@ async function main() {
       });
 
     const rolePermissions =
-      roleDefinition.name ===
-      "CUSTOMER"
-        ? [
-            "USER_READ",
-            "ORDER_CREATE",
-          ]
-        : roleDefinition.name ===
-            "VENDOR"
+      roleDefinition.name === "CUSTOMER"
+        ? ["USER_READ", "ORDER_CREATE"]
+        : roleDefinition.name === "VENDOR"
           ? [
               "USER_READ",
               "USER_UPDATE",
@@ -219,14 +254,42 @@ async function main() {
               "PRODUCT_DELETE",
               "ORDER_MANAGE",
             ]
-          : roleDefinition.name ===
-              "ADMIN"
-            ? permissions.filter(
-                (permission) =>
-                  permission !==
-                  "ADMIN_ACCESS"
+          : roleDefinition.name === "ADMIN"
+            ? permissions.filter((permission) =>
+                !permission.startsWith("ADMIN_")
               )
-            : permissions;
+            : roleDefinition.name === "SUPPORT_OPERATOR"
+              ? [
+                  "ADMIN_USERS_READ",
+                  "ADMIN_LEADS_READ",
+                  "ADMIN_LEADS_MANAGE",
+                  "ADMIN_COMPLIANCE_READ",
+                ]
+              : roleDefinition.name === "MARKETPLACE_OPERATOR"
+                ? [
+                    "ADMIN_VENDORS_READ",
+                    "ADMIN_VENDORS_REVIEW",
+                    "ADMIN_STORE_CLAIMS_REVIEW",
+                    "ADMIN_ADS_READ",
+                    "ADMIN_ADS_MANAGE",
+                    "ADMIN_PRIVATE_PROFESSIONALS_REVIEW",
+                  ]
+                : roleDefinition.name === "MOBILITY_OPERATOR"
+                  ? [
+                      "ADMIN_MOBILITY_READ",
+                      "ADMIN_MOBILITY_REVIEW",
+                      "ADMIN_FREIGHT_READ",
+                      "ADMIN_FREIGHT_MANAGE",
+                    ]
+                  : roleDefinition.name === "TRUST_OPERATOR"
+                    ? [
+                        "ADMIN_USERS_READ",
+                        "ADMIN_TRUST_READ",
+                        "ADMIN_TRUST_MANAGE",
+                      ]
+                    : roleDefinition.name === "ANALYST_READONLY"
+                      ? ["ADMIN_GROWTH_READ", "ADMIN_REPORTS_READ"]
+                      : permissions;
 
     for (const action of rolePermissions) {
       const permission =
