@@ -68,7 +68,9 @@ export async function PATCH(request: Request) {
       const requiredDriverDocuments = primaryVehicle?.type === "MOTORCYCLE"
         ? ["IDENTITY_DOCUMENT", "DRIVING_LICENSE", "CRIMINAL_RECORD", "MOTOTAXI_PROFESSIONAL_CARD"]
         : ["IDENTITY_DOCUMENT", "DRIVING_LICENSE", "CRIMINAL_RECORD"];
-      const requiredVehicleDocuments = ["VEHICLE_REGISTRATION", "VEHICLE_OWNERSHIP", "VEHICLE_INSURANCE", "VEHICLE_INSPECTION", "VEHICLE_SERVICE_LICENSE"];
+      const requiredVehicleDocuments = primaryVehicle?.type === "MOTORCYCLE"
+        ? ["VEHICLE_REGISTRATION", "VEHICLE_OWNERSHIP", "VEHICLE_INSURANCE", "VEHICLE_INSPECTION", "VEHICLE_SERVICE_LICENSE", "VEHICLE_IDENTIFICATION_MARKINGS"]
+        : ["VEHICLE_REGISTRATION", "VEHICLE_OWNERSHIP", "VEHICLE_INSURANCE", "VEHICLE_INSPECTION", "VEHICLE_SERVICE_LICENSE"];
       const valid = (items: Array<{ documentType: string; status: string; documentExpiry: Date | null }>, type: string) =>
         items.some((item) => item.documentType === type && item.status === "VERIFIED" && (!item.documentExpiry || item.documentExpiry > now));
       const missingDriverDocuments = requiredDriverDocuments.filter((type) => !valid(driver.verifications, type));
