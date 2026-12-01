@@ -1,7 +1,6 @@
-import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { z } from "zod";
-import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
 
 export const dynamic = "force-dynamic";
@@ -12,24 +11,13 @@ const decisionSchema = z.object({
   reason: z.string().trim().max(2000).optional(),
 });
 
-async function authorize() {
-  const token = (await cookies()).get("marka_session")?.value;
-  const session = token ? await new SessionService().validate(token) : null;
-  if (!session) return { error: NextResponse.json({ message: "Autenticação necessária." }, { status: 401 }) };
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, role: true, status: true, isFounder: true },
-  });
-  if (!user || user.status !== "ACTIVE" || !(user.isFounder || ["ADMIN", "SUPER_ADMIN"].includes(user.role))) {
-    return { error: NextResponse.json({ message: "Apenas administradores autorizados podem gerir lojas." }, { status: 403 }) };
-  }
-  return { user };
-}
+const authorize = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 export async function GET() {
-  const auth = await authorize();
+  const auth = await authorizeAdminPermission("ADMIN_VENDORS_READ");
   if ("error" in auth) return auth.error;
   const vendors = await prisma.vendor.findMany({
+    where: { organizationId: auth.organizationId },
     include: {
       owner: { select: { id: true, name: true, email: true, phoneVerifiedAt: true } },
       organization: { select: { id: true, name: true } },
@@ -50,15 +38,15 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await authorize();
+  const auth = await authorizeAdminPermission("ADMIN_VENDORS_REVIEW");
   if ("error" in auth) return auth.error;
   const parsed = decisionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ message: "Decisão inválida.", errors: parsed.error.flatten().fieldErrors }, { status: 400 });
   const { vendorId, status, reason } = parsed.data;
   if (status !== "ACTIVE" && !reason) return NextResponse.json({ message: "Indique o motivo da suspensão ou rejeição." }, { status: 422 });
 
-  const vendor = await prisma.vendor.findUnique({
-    where: { id: vendorId },
+  const vendor = await prisma.vendor.findFirst({
+    where: { id: vendorId, organizationId: auth.organizationId },
     include: { store: true, owner: { select: { id: true, phoneVerifiedAt: true } } },
   });
   if (!vendor) return NextResponse.json({ message: "Candidatura de loja não encontrada." }, { status: 404 });
