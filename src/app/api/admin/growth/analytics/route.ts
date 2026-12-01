@@ -5,7 +5,6 @@ import { prisma } from "@/database/client/prisma";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const requireAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 function numeric(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0
