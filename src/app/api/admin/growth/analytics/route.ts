@@ -1,26 +1,11 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { AuthConfig } from "@/core/authentication/auth.config";
-import { SessionService } from "@/core/auth/sessions/session.service";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { prisma } from "@/database/client/prisma";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-async function requireAdmin() {
-  const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
-  const session = token ? await new SessionService().validate(token) : null;
-  if (!session) return { error: NextResponse.json({ message: "Autenticação necessária." }, { status: 401 }) };
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, status: true, role: true, isFounder: true },
-  });
-  if (!user || user.status !== "ACTIVE" || !(user.isFounder || ["ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"].includes(user.role))) {
-    return { error: NextResponse.json({ message: "Acesso administrativo necessário." }, { status: 403 }) };
-  }
-  return { user };
-}
+const requireAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 function numeric(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0
@@ -29,7 +14,7 @@ function numeric(value: unknown): number {
 }
 
 export async function GET() {
-  const auth = await requireAdmin();
+  const auth = await authorizeAdminPermission("ADMIN_GROWTH_READ");
   if ("error" in auth) return auth.error;
 
   try {
