@@ -35,7 +35,7 @@ const decisionSchema = z.object({
 });
 
 export async function PATCH(request: Request) {
-  const auth = await authorize();
+  const auth = await authorizeAdminPermission("ADMIN_STORE_CLAIMS_REVIEW");
   if ("error" in auth) return auth.error;
   const parsed = decisionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ message: "Decisão inválida.", errors: parsed.error.flatten().fieldErrors }, { status: 400 });
