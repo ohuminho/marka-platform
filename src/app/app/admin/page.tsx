@@ -21,11 +21,8 @@ const modules: Array<{
   { title: "Growth Analytics", description: "Analisar aquisição e actividade da MARKA.", href: "/app/admin/growth", permissions: ["ADMIN_GROWTH_READ"] },
   { title: "Commercial Leads", description: "Acompanhar pedidos de parceiros e anunciantes.", href: "/app/admin/commercial-leads", permissions: ["ADMIN_LEADS_READ"] },
   { title: "Private Professionals", description: "Verificar perfis profissionais confidenciais.", href: "/app/admin/private-professionals", permissions: ["ADMIN_PRIVATE_PROFESSIONALS_REVIEW"] },
-  { title: "Trust & Safety", description: "Analisar ocorrências e decisões de segurança.", href: "/app/admin/trust", permissions: ["ADMIN_TRUST_READ"] },
-  { title: "Advertising", description: "Consultar campanhas e espaços publicitários.", href: "/app/admin/advertising", permissions: ["ADMIN_ADS_READ"] },
   { title: "Mobility Operations", description: "Consultar a operação de mobilidade.", href: "/app/mobility/admin", permissions: ["ADMIN_MOBILITY_READ", "ADMIN_FREIGHT_READ"] },
   { title: "Support", description: "Responder e acompanhar pedidos de suporte.", href: "/app/support", permissions: ["ADMIN_SUPPORT_READ"] },
-  { title: "Finance Controls", description: "Consultar controlos financeiros e liquidações.", href: "/app/admin/finance", permissions: ["ADMIN_FINANCE_READ"] },
 ];
 
 export default function AdminPage() {
