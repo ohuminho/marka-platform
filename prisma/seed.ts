@@ -76,7 +76,7 @@ const roles = [
   },
   {
     name: "SUPPORT_OPERATOR",
-    description: "Limited customer support and compliance operations",
+    description: "Limited customer support operations",
   },
   {
     name: "MARKETPLACE_OPERATOR",
