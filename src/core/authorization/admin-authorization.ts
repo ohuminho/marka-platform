@@ -72,23 +72,32 @@ export async function authorizeAdminPermission(
   const requestedOrganizationId =
     requestHeaders.get("x-organization-id")?.trim() || undefined;
 
+  const platformOrganization = await prisma.organization.findFirst({
+    where: { slug: "marka-platform", status: "ACTIVE" },
+    select: { id: true },
+  });
+  if (!platformOrganization) {
+    return { error: deny("A organização principal da MARKA não está disponível.", 403) };
+  }
+
   const organization = options.scope === "selected-organization"
     ? requestedOrganizationId
       ? await prisma.organization.findFirst({
-          where: { id: requestedOrganizationId, status: "ACTIVE" },
+          where: {
+            id: requestedOrganizationId,
+            status: "ACTIVE",
+            tenant: { key: "marka" },
+          },
           select: { id: true },
         })
       : null
-    : await prisma.organization.findFirst({
-        where: { slug: "marka-platform", status: "ACTIVE" },
-        select: { id: true },
-      });
+    : platformOrganization;
 
   if (!organization) {
     return {
       error: deny(
         options.scope === "selected-organization"
-          ? "Seleccione uma organização activa."
+          ? "Seleccione uma organização activa da MARKA."
           : "A organização principal da MARKA não está disponível.",
         403,
       ),
@@ -102,7 +111,7 @@ export async function authorizeAdminPermission(
   const hasMembership = await prisma.organizationMembership.findFirst({
     where: {
       userId: user.id,
-      organizationId: organization.id,
+      organizationId: platformOrganization.id,
       status: "ACTIVE",
     },
     select: { id: true },
@@ -114,7 +123,7 @@ export async function authorizeAdminPermission(
   const allowed = await authorizationService.hasPermission(
     user.id,
     permission,
-    organization.id,
+    platformOrganization.id,
   );
   if (!allowed) {
     return { error: deny("Não tem permissão para executar esta operação.", 403) };
