@@ -267,30 +267,15 @@ export const NavigationConfig = {
           description: "Partner, merchant and advertising enquiries",
           permissions: ["ADMIN_LEADS_READ"],
         },
-        {
-          title: "Advertising",
-          route: "/app/admin/advertising",
-          description: "Review and manage campaign placements",
-          permissions: ["ADMIN_ADS_READ"],
-        },
-        {
-          title: "Trust & Safety",
-          route: "/app/admin/trust",
-          description: "Review conduct signals and safety cases",
-          permissions: ["ADMIN_TRUST_READ"],
-        },
+
+
         {
           title: "Growth Analytics",
           route: "/app/admin/growth",
           description: "Measure platform acquisition and activity",
           permissions: ["ADMIN_GROWTH_READ"],
         },
-        {
-          title: "Finance Controls",
-          route: "/app/admin/finance",
-          description: "Read-only financial controls and settlements",
-          permissions: ["ADMIN_FINANCE_READ"],
-        },
+
         {
           title: "System",
           route: "/app/admin/system",
