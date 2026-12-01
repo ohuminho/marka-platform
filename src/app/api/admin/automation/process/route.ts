@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { z } from "zod";
-import { prisma } from "@/database/client/prisma";
 import { AutomationService } from "@/services/automation/automation.service";
 
 export const dynamic = "force-dynamic";
