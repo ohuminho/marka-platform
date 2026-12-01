@@ -37,7 +37,7 @@ type AuthorizationOptions = {
 
 export type AdminAuthorization =
   | { error: NextResponse }
-  | { userId: string; organizationId: string; isFounder: boolean };
+  | { userId: string; user: { id: string }; admin: { id: string }; session: Awaited<ReturnType<SessionService["validate"]>>; organizationId: string; isFounder: boolean };
 
 const deny = (message: string, status: number) =>
   NextResponse.json({ message }, {
@@ -96,7 +96,7 @@ export async function authorizeAdminPermission(
   }
 
   if (user.isFounder) {
-    return { userId: user.id, organizationId: organization.id, isFounder: true };
+    return { userId: user.id, user: { id: user.id }, admin: { id: user.id }, session, organizationId: organization.id, isFounder: true };
   }
 
   const hasMembership = await prisma.organizationMembership.findFirst({
@@ -120,5 +120,5 @@ export async function authorizeAdminPermission(
     return { error: deny("Não tem permissão para executar esta operação.", 403) };
   }
 
-  return { userId: user.id, organizationId: organization.id, isFounder: false };
+  return { userId: user.id, user: { id: user.id }, admin: { id: user.id }, session, organizationId: organization.id, isFounder: false };
 }
