@@ -267,9 +267,7 @@ async function main() {
               "ORDER_MANAGE",
             ]
           : roleDefinition.name === "ADMIN"
-            ? permissions.filter((permission) =>
-                !permission.startsWith("ADMIN_")
-              )
+            ? ["USER_READ"]
             : roleDefinition.name === "SUPPORT_OPERATOR"
               ? [
                   "ADMIN_SUPPORT_READ",
