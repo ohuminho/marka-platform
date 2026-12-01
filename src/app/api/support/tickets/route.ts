@@ -6,6 +6,7 @@ import { AuthConfig } from "@/core/authentication/auth.config";
 import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
 import { markaSupportEmailService } from "@/core/communications/marka-support-email.service";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 
 const SUPPORT_CATEGORIES = [
   "Viagens e pedidos",
@@ -41,9 +42,10 @@ async function getActor() {
   });
   if (!user || ["SUSPENDED", "LOCKED", "DELETED"].includes(user.status)) return null;
 
+  const staffAuthorization = await authorizeAdminPermission("ADMIN_SUPPORT_READ");
   return {
     ...user,
-    isStaff: user.isFounder || ["ADMIN", "SUPER_ADMIN", "SUPPORT", "OPERATIONS"].includes(user.role.toUpperCase()),
+    isStaff: user.isFounder || !("error" in staffAuthorization),
   };
 }
 
@@ -176,9 +178,8 @@ export async function PATCH(request: Request) {
     if (!actor) {
       return NextResponse.json({ message: "Inicia sessão para gerir pedidos." }, { status: 401 });
     }
-    if (!actor.isStaff) {
-      return NextResponse.json({ message: "Apenas a equipa de suporte pode alterar o estado." }, { status: 403 });
-    }
+    const staffAuthorization = await authorizeAdminPermission("ADMIN_SUPPORT_MANAGE");
+    if ("error" in staffAuthorization) return staffAuthorization.error;
 
     const body = await readJson(request);
     if (!body || typeof body !== "object") {
