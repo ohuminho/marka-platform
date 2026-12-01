@@ -92,6 +92,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ message: "Confirma os dados obrigatórios do veículo.", errors: parsed.error.flatten().fieldErrors }, { status: 400 });
   const input = parsed.data;
+  const vehicleRequirements = requiredVehicleDocuments(input.type);
   const registrationNumber = input.registrationNumber.toUpperCase().replace(/\s+/g, " ");
   const duplicate = await prisma.mobilityVehicle.findFirst({
     where: { organizationId, registrationNumber, drivers: { some: { driverId: { not: driver.id }, activeUntil: null } } },
@@ -135,7 +136,6 @@ export async function POST(request: Request) {
         });
       }
 
-      const vehicleRequirements = requiredVehicleDocuments(input.type);
       if (currentLink && currentLink.vehicle.type !== input.type) {
         await tx.mobilityVehicleVerification.updateMany({
           where: { vehicleId: currentLink.vehicleId },
