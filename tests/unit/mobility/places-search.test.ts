@@ -11,6 +11,10 @@ async function main(): Promise<void> {
     new URL("../../../src/frontend/features/mobility/components/MobilityLuxuryExperience.tsx", import.meta.url),
     "utf8",
   );
+  const mapComponent = await readFile(
+    new URL("../../../src/frontend/features/mobility/components/MobilityLiveMap.tsx", import.meta.url),
+    "utf8",
+  );
 
   assert.match(route, /url\.searchParams\.set\("q", rawQuery\)/);
   assert.match(route, /url\.searchParams\.set\("lat", "-8\.83"\)/);
@@ -20,6 +24,11 @@ async function main(): Promise<void> {
   assert.match(route, /WHEN "normalizedName" = \$\{query\} THEN 0/);
   assert.match(route, /WHEN "normalizedName" LIKE \$\{prefixPattern\} THEN 1/);
   assert.match(route, /ORDER BY\s+CASE/);
+
+  assert.match(route, /COALESCE\("municipality", ''\)/);
+  assert.match(route, /COALESCE\("province", ''\)/);
+  assert.match(route, /translate\(lower\(COALESCE\("municipality"/);
+  assert.match(route, /translate\(lower\(COALESCE\("province"/);
 
   assert.equal(isPointInsideAngola(13.24395, -8.82727), true, "Luanda must be inside Angola");
   assert.equal(isPointInsideAngola(15.739, -12.776), true, "Huambo must be inside Angola");
@@ -40,6 +49,10 @@ async function main(): Promise<void> {
   assert.match(route, /error: "AUTHENTICATION_REQUIRED"/);
   assert.match(component, /response\.status === 503/);
   assert.match(component, /response\.status === 401/);
+  assert.match(component, /setOrigin\(point\)/);
+  assert.match(component, /setDestination\(point\)/);
+  assert.match(mapComponent, /map\.on\("click"/);
+  assert.match(mapComponent, /onMapPointSelectRef\.current\?\.\(point\)/);
 }
 
 void main();

@@ -92,21 +92,28 @@ export async function GET(request: NextRequest) {
             FROM unnest("aliases") AS alias(value)
             WHERE value ILIKE ${pattern}
           )
+          OR translate(lower(COALESCE("municipality", '')), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') ILIKE ${pattern}
+          OR translate(lower(COALESCE("province", '')), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') ILIKE ${pattern}
         )
       ORDER BY
         CASE
           WHEN "normalizedName" = ${query} THEN 0
           WHEN "normalizedName" LIKE ${prefixPattern} THEN 1
+          WHEN translate(lower(COALESCE("municipality", '')), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') = ${query} THEN 2
+          WHEN translate(lower(COALESCE("municipality", '')), 'áàâãäéèêëíìîïóòôöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') LIKE ${prefixPattern} THEN 3
+          WHEN translate(lower(COALESCE("province", '')), 'áàâãäéèêëíìîïóòôöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') = ${query} THEN 4
+          WHEN translate(lower(COALESCE("province", '')), 'áàâãäéèêëíìîïóòôöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') LIKE ${prefixPattern} THEN 5
           WHEN EXISTS (
             SELECT 1 FROM unnest("aliases") AS alias(value)
             WHERE value = ${query}
-          ) THEN 2
-          WHEN "normalizedName" ILIKE ${pattern} THEN 3
+          ) THEN 6
+          WHEN "normalizedName" ILIKE ${pattern} THEN 7
           WHEN EXISTS (
             SELECT 1 FROM unnest("aliases") AS alias(value)
             WHERE value ILIKE ${pattern}
-          ) THEN 4
-          ELSE 5
+          ) THEN 8
+          WHEN translate(lower(COALESCE("municipality", '')), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') ILIKE ${pattern} THEN 9
+          ELSE 10
         END,
         "verifiedAt" DESC NULLS LAST,
         CASE WHEN "province" IS NULL THEN 1 ELSE 0 END,
