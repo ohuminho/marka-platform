@@ -8,6 +8,7 @@ import {
 } from "@/app/api/mobility/_lib/auth";
 import { prisma } from "@/database/client/prisma";
 import type { Prisma } from "@prisma/client";
+import { isPointInsideAngola } from "@/core/geo/is-point-inside-angola";
 
 const pointSchema = z.object({
   latitude: z.number().finite().min(-90).max(90),
@@ -29,6 +30,13 @@ const requestSchema = z.object({
   currency: z.string().trim().toUpperCase().length(3).default("AOA"),
   details: z.record(z.string(), z.unknown()).default({}),
 }).superRefine((value, context) => {
+  if (value.origin && !isPointInsideAngola(value.origin.longitude, value.origin.latitude)) {
+    context.addIssue({ code: "custom", path: ["origin"], message: "O ponto de recolha deve estar dentro de Angola." });
+  }
+  if (value.destination && !isPointInsideAngola(value.destination.longitude, value.destination.latitude)) {
+    context.addIssue({ code: "custom", path: ["destination"], message: "O destino deve estar dentro de Angola." });
+  }
+
   if (value.requestType === "CARGO_SHIPMENT") {
     if (!value.origin) {
       context.addIssue({ code: "custom", path: ["origin"], message: "O local de recolha é obrigatório." });
