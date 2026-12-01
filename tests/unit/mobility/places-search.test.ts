@@ -63,6 +63,8 @@ async function main(): Promise<void> {
   assert.match(component, /response\.status === 401/);
   assert.match(component, /setOrigin\(point\)/);
   assert.match(component, /setDestination\(point\)/);
+  assert.match(component, /id: "EXECUTIVE", title: "Executivo", detail: "Sedan de luxo/);
+  assert.match(component, /serviceTypes = list\.map\(\(item\) => item\.id\)/);
   assert.match(mapComponent, /map\.on\("click"/);
   assert.match(mapComponent, /onMapPointSelectRef\.current\?\.\(point\)/);
   assert.match(routing, /isPointInsideAngola\(parsed\.data\.originLng, parsed\.data\.originLat\)/);
