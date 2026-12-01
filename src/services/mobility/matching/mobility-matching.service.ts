@@ -91,6 +91,31 @@ export class MobilityMatchingService {
               ],
             },
             {
+              OR: [
+                {
+                  vehicles: {
+                    none: {
+                      isPrimary: true,
+                      activeUntil: null,
+                      vehicle: { type: "MOTORCYCLE" },
+                    },
+                  },
+                },
+                {
+                  vehicles: {
+                    some: {
+                      isPrimary: true,
+                      activeUntil: null,
+                      vehicle: {
+                        type: "MOTORCYCLE",
+                        ...currentVerifiedDocument("VEHICLE_IDENTIFICATION_MARKINGS"),
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+            {
               vehicles: {
                 some: {
                   isPrimary: true,
