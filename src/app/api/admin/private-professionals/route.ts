@@ -3,7 +3,6 @@ import { authorizeAdminPermission } from "@/core/authorization/admin-authorizati
 import { z } from "zod";
 import { prisma } from "@/database/client/prisma";
 
-const authorize = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 export async function GET() {
   const auth = await authorizeAdminPermission("ADMIN_PRIVATE_PROFESSIONALS_REVIEW");
