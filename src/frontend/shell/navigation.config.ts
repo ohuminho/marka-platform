@@ -204,13 +204,10 @@ export const NavigationConfig = {
             "ADMIN_VENDORS_READ",
             "ADMIN_MOBILITY_READ",
             "ADMIN_FREIGHT_READ",
-            "ADMIN_TRUST_READ",
             "ADMIN_GROWTH_READ",
             "ADMIN_REPORTS_READ",
-            "ADMIN_ADS_READ",
             "ADMIN_LEADS_READ",
             "ADMIN_COMPLIANCE_READ",
-            "ADMIN_FINANCE_READ",
           ],
         },
         {
