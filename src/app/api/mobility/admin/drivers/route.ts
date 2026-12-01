@@ -103,7 +103,10 @@ export async function PATCH(request: Request) {
       ? [...DRIVER_DOCUMENTS, ...MOTORCYCLE_DRIVER_DOCUMENTS]
       : DRIVER_DOCUMENTS;
     const missingDriverDocuments = driverRequirements.filter((type) => !isCurrentVerified(driver.verifications, type, now, driver.userId));
-    const missingVehicleDocuments = primaryVehicle ? VEHICLE_DOCUMENTS.filter((type) => !isCurrentVerified(primaryVehicle.verifications, type, now, driver.userId)) : ["VEHICLE_NOT_REGISTERED"];
+    const vehicleRequirements = primaryVehicle?.type === "MOTORCYCLE"
+      ? [...VEHICLE_DOCUMENTS, "VEHICLE_IDENTIFICATION_MARKINGS"]
+      : VEHICLE_DOCUMENTS;
+    const missingVehicleDocuments = primaryVehicle ? vehicleRequirements.filter((type) => !isCurrentVerified(primaryVehicle.verifications, type, now, driver.userId)) : ["VEHICLE_NOT_REGISTERED"];
     if (missingDriverDocuments.length || missingVehicleDocuments.length || !primaryVehicle) {
       return NextResponse.json({
         message: "Ativação bloqueada: todos os documentos obrigatórios têm de estar verificados e dentro da validade, e deve existir uma viatura registada.",
