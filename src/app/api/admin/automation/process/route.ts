@@ -1,26 +1,13 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { z } from "zod";
-import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
 import { AutomationService } from "@/services/automation/automation.service";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-async function requireAdmin() {
-  const token = (await cookies()).get("marka_session")?.value;
-  const session = token ? await new SessionService().validate(token) : null;
-  if (!session) return { error: NextResponse.json({ message: "Autenticação necessária." }, { status: 401 }) };
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { status: true, role: true, isFounder: true },
-  });
-  if (!user || user.status !== "ACTIVE" || !(user.isFounder || ["ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"].includes(user.role))) {
-    return { error: NextResponse.json({ message: "Acesso administrativo necessário." }, { status: 403 }) };
-  }
-  return { user };
-}
+const requireAdmin = () => authorizeAdminPermission("ADMIN_AUTOMATION_RUN");
 
 const inputSchema = z.object({ limit: z.number().int().min(1).max(50).default(20) }).strict();
 
