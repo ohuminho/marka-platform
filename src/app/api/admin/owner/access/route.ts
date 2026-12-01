@@ -19,7 +19,7 @@ const roleTemplates = {
 } as const;
 
 const roleDescriptions: Record<keyof typeof roleTemplates, string> = {
-  SUPPORT_OPERATOR: "Apoio ao cliente, pedidos comerciais e conformidade",
+  SUPPORT_OPERATOR: "Atendimento e gestão de pedidos de suporte",
   MARKETPLACE_OPERATOR: "Lojas, anúncios, reivindicações e profissionais",
   MOBILITY_OPERATOR: "Motoristas, prestadores e operações de carga",
   TRUST_OPERATOR: "Confiança, segurança e moderação de contas",
