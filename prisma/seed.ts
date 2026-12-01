@@ -307,17 +307,7 @@ async function main() {
       await prisma.rolePermission.deleteMany({
         where: {
           roleId: role.id,
-          permission: {
-            action: {
-              in: [
-                "PAYMENT_PROCESS",
-                "WALLET_MANAGE",
-                "SETTLEMENT_PAYOUT_EXECUTE",
-                "SETTLEMENT_RECONCILIATION_EXECUTE",
-                "SETTLEMENT_RECONCILIATION_RESOLVE",
-              ],
-            },
-          },
+          permission: { action: { not: "USER_READ" } },
         },
       });
     }
