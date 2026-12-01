@@ -27,6 +27,10 @@ async function main(): Promise<void> {
     new URL("../../../src/app/api/freight/requests/route.ts", import.meta.url),
     "utf8",
   );
+  const driverLocation = await readFile(
+    new URL("../../../src/app/api/mobility/driver/location/route.ts", import.meta.url),
+    "utf8",
+  );
 
   assert.match(route, /url\.searchParams\.set\("q", rawQuery\)/);
   assert.match(route, /url\.searchParams\.set\("lat", "-8\.83"\)/);
@@ -72,6 +76,8 @@ async function main(): Promise<void> {
   assert.match(rideService, /isPointInsideAngola\(longitude, latitude\)/);
   assert.match(freight, /isPointInsideAngola\(value\.origin\.longitude, value\.origin\.latitude\)/);
   assert.match(freight, /isPointInsideAngola\(value\.destination\.longitude, value\.destination\.latitude\)/);
+  assert.match(driverLocation, /isPointInsideAngola\(longitude, latitude\)/);
+  assert.match(driverLocation, /DRIVER_LOCATION_OUTSIDE_ANGOLA/);
   assert.equal(isPointInsideAngola(13.24395, -8.82727), true, "valid passenger GPS in Luanda must be accepted");
   assert.equal(isPointInsideAngola(15.31, -4.32), false, "a map selection in Kinshasa must be rejected");
 }
