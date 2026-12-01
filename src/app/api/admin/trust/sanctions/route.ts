@@ -1,22 +1,13 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { z } from "zod";
-import { AuthConfig } from "@/core/authentication/auth.config";
-import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
 
-async function requireAdmin() {
-  const token = (await cookies()).get(AuthConfig.cookies.name)?.value;
-  const session = token ? await new SessionService().validate(token) : null;
-  if (!session) return { error: NextResponse.json({ message: "Authentication required." }, { status: 401 }) };
-  const admin = await prisma.user.findUnique({ where: { id: session.userId }, select: { id: true, role: true, status: true, isFounder: true } });
-  if (!admin || admin.status !== "ACTIVE" || !["ADMIN", "SUPER_ADMIN", "SYSTEM_ADMIN"].includes(admin.role.toUpperCase())) return { error: NextResponse.json({ message: "Administrative access required." }, { status: 403 }) };
-  return { admin };
-}
+const requireAdmin = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 const schema = z.object({ signalId: z.string().uuid(), action: z.enum(["WARNING", "SUSPEND", "REINSTATE", "ACCEPT_APPEAL", "REJECT_APPEAL"]), reason: z.string().trim().min(20).max(1000), appealEventId: z.string().uuid().optional() });
 
 export async function POST(request: Request) {
-  const auth = await requireAdmin();
+  const auth = await authorizeAdminPermission("ADMIN_TRUST_MANAGE");
   if ("error" in auth) return auth.error;
   try {
     const input = schema.parse(await request.json());
