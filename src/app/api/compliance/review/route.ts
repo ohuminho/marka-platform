@@ -1,10 +1,9 @@
 import { Prisma } from "@prisma/client";
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { ComplianceService } from "@/services/compliance/compliance.service";
 
 const schema = z.object({
@@ -14,17 +13,8 @@ const schema = z.object({
 });
 
 export async function GET() {
-  const token = (await cookies()).get("marka_session")?.value;
-  const session = token ? await new SessionService().validate(token) : null;
-  if (!session) return NextResponse.json({ message: "Authentication required." }, { status: 401 });
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, status: true, role: true, isFounder: true },
-  });
-  if (!user || user.status !== "ACTIVE" || !(user.isFounder || ["ADMIN", "SUPER_ADMIN"].includes(user.role))) {
-    return NextResponse.json({ message: "Administrative access required." }, { status: 403 });
-  }
+  const auth = await authorizeAdminPermission("ADMIN_COMPLIANCE_READ");
+  if ("error" in auth) return auth.error;
 
   // Compliance reviewers need a complete queue, including personal KYC/KYD
   // profiles that have no organization membership. This endpoint is restricted
@@ -35,7 +25,7 @@ export async function GET() {
   });
 
   return NextResponse.json({
-    currentUserId: user.id,
+    currentUserId: auth.userId,
     profiles: profiles.map((profile) => ({
       id: profile.id,
       subjectType: profile.subjectType,
@@ -67,17 +57,9 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const token = (await cookies()).get("marka_session")?.value;
-  const session = token ? await new SessionService().validate(token) : null;
-  if (!session) return NextResponse.json({ message: "Authentication required." }, { status: 401 });
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, status: true, role: true, isFounder: true },
-  });
-  if (!user || user.status !== "ACTIVE" || !(user.isFounder || ["ADMIN", "SUPER_ADMIN"].includes(user.role))) {
-    return NextResponse.json({ message: "Administrative access required." }, { status: 403 });
-  }
+  const auth = await authorizeAdminPermission("ADMIN_COMPLIANCE_MANAGE");
+  if ("error" in auth) return auth.error;
+  const user = { id: auth.userId, isFounder: auth.isFounder };
 
   try {
     const input = schema.parse(await request.json());
