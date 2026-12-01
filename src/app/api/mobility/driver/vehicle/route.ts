@@ -103,7 +103,7 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async (tx) => {
       const currentLink = await tx.mobilityDriverVehicle.findFirst({
         where: { driverId: driver.id, activeUntil: null, isPrimary: true },
-        select: { vehicleId: true, vehicle: { select: { metadata: true } } },
+        select: { vehicleId: true, vehicle: { select: { metadata: true, type: true } } },
       });
       const previousMetadata = currentLink?.vehicle.metadata && typeof currentLink.vehicle.metadata === "object" && !Array.isArray(currentLink.vehicle.metadata)
         ? currentLink.vehicle.metadata as Record<string, unknown>
@@ -136,6 +136,24 @@ export async function POST(request: Request) {
       }
 
       const vehicleRequirements = requiredVehicleDocuments(input.type);
+      if (currentLink && currentLink.vehicle.type !== input.type) {
+        await tx.mobilityVehicleVerification.updateMany({
+          where: { vehicleId: currentLink.vehicleId },
+          data: {
+            status: "PENDING",
+            documentRef: null,
+            documentExpiry: null,
+            reviewedAt: null,
+            reviewedBy: null,
+            rejectionReason: null,
+            metadata: {
+              documentSubmitted: false,
+              revalidationReason: "VEHICLE_CATEGORY_CHANGED",
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        });
+      }
       for (const requirement of vehicleRequirements) {
         const existingVerification = await tx.mobilityVehicleVerification.findFirst({
           where: { vehicleId: vehicle.id, documentType: requirement.documentType },
