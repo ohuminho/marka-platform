@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await authorize();
+  const auth = await authorizeAdminPermission("ADMIN_PRIVATE_PROFESSIONALS_REVIEW");
   if ("error" in auth) return auth.error;
   const schema = z.object({
     profileId: z.string().uuid(),
