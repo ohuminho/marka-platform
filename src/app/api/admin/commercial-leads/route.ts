@@ -15,7 +15,6 @@ const statuses = [
   "DISQUALIFIED",
 ] as const;
 
-const authorize = (permission: Parameters<typeof authorizeAdminPermission>[0]) => authorizeAdminPermission(permission);
 
 export async function GET(request: Request) {
   const auth = await authorizeAdminPermission("ADMIN_LEADS_READ");
