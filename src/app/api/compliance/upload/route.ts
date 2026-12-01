@@ -80,7 +80,7 @@ export async function POST(request: Request) {
       : null;
     let primaryVehicleId: string | null = null;
     if (subjectType === "KYD" && driver && (
-      ["IDENTITY_DOCUMENT", "DRIVING_LICENSE", "CRIMINAL_RECORD"].includes(documentType) ||
+      ["IDENTITY_DOCUMENT", "DRIVING_LICENSE", "CRIMINAL_RECORD", "MOTOTAXI_PROFESSIONAL_CARD"].includes(documentType) ||
       documentType.startsWith("VEHICLE_")
     )) {
       const acceptedTerms = await prisma.auditLog.findFirst({
