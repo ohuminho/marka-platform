@@ -29,6 +29,8 @@ export const ADMIN_PERMISSIONS = [
   "ADMIN_COMPLIANCE_READ",
   "ADMIN_COMPLIANCE_MANAGE",
   "ADMIN_FINANCE_READ",
+  "ADMIN_SUPPORT_READ",
+  "ADMIN_SUPPORT_MANAGE",
 ] as const;
 
 export type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
