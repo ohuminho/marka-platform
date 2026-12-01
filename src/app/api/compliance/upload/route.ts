@@ -95,6 +95,15 @@ export async function POST(request: Request) {
       });
       if (!acceptedTerms) return NextResponse.json({ message: "Aceita primeiro os Termos de Adesão do Motorista.", code: "DRIVER_TERMS_NOT_ACCEPTED" }, { status: 422 });
     }
+    if (subjectType === "KYD" && documentType === "MOTOTAXI_PROFESSIONAL_CARD") {
+      if (!driver) return NextResponse.json({ message: "Inicia primeiro a candidatura de motorista.", code: "DRIVER_APPLICATION_REQUIRED" }, { status: 409 });
+      const motorcycle = await prisma.mobilityDriverVehicle.findFirst({
+        where: { driverId: driver.id, activeUntil: null, isPrimary: true, vehicle: { type: "MOTORCYCLE" } },
+        select: { vehicleId: true },
+      });
+      if (!motorcycle) return NextResponse.json({ message: "A carteira profissional só é exigida para uma candidatura com motociclo registado.", code: "MOTOTAXI_VEHICLE_REQUIRED" }, { status: 409 });
+    }
+
     if (subjectType === "KYD" && documentType.startsWith("VEHICLE_")) {
       if (!driver) return NextResponse.json({ message: "Inicia primeiro a candidatura de motorista.", code: "DRIVER_APPLICATION_REQUIRED" }, { status: 409 });
       const primary = await prisma.mobilityDriverVehicle.findFirst({
@@ -153,7 +162,7 @@ export async function POST(request: Request) {
           },
         });
       } else if (driver) {
-        await prisma.mobilityDriverVerification.updateMany({
+        const verification = await prisma.mobilityDriverVerification.updateMany({
           where: { driverId: driver.id, documentType },
           data: {
             documentRef: String(data.document.id),
@@ -165,6 +174,18 @@ export async function POST(request: Request) {
             metadata,
           },
         });
+        if (verification.count === 0 && documentType === "MOTOTAXI_PROFESSIONAL_CARD") {
+          await prisma.mobilityDriverVerification.create({
+            data: {
+              driverId: driver.id,
+              documentType,
+              documentRef: String(data.document.id),
+              documentExpiry: expiry && !Number.isNaN(expiry.getTime()) ? expiry : null,
+              status: "PENDING",
+              metadata: { ...metadata, requirementLabel: "Carteira profissional de moto-taxista", source: "AO_DECREE_123_22_MOTOTAXI" },
+            },
+          });
+        }
       }
     }
     return NextResponse.json(data, { status: response.status, headers: { "cache-control": "no-store" } });
