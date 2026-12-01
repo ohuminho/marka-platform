@@ -47,6 +47,7 @@ const permissions = [
   "ADMIN_PRIVATE_PROFESSIONALS_REVIEW",
   "ADMIN_AUTOMATION_RUN",
   "ADMIN_COMPLIANCE_READ",
+  "ADMIN_FINANCE_READ",
 ];
 
 const roles = [
@@ -89,6 +90,10 @@ const roles = [
   {
     name: "ANALYST_READONLY",
     description: "Read-only growth and platform reporting",
+  },
+  {
+    name: "FINANCE_AUDITOR_READONLY",
+    description: "Read-only settlement and financial control oversight",
   },
 ];
 
@@ -289,7 +294,28 @@ async function main() {
                       ]
                     : roleDefinition.name === "ANALYST_READONLY"
                       ? ["ADMIN_GROWTH_READ", "ADMIN_REPORTS_READ"]
-                      : permissions;
+                      : roleDefinition.name === "FINANCE_AUDITOR_READONLY"
+                        ? ["ADMIN_FINANCE_READ"]
+                        : permissions;
+
+    if (roleDefinition.name === "ADMIN") {
+      await prisma.rolePermission.deleteMany({
+        where: {
+          roleId: role.id,
+          permission: {
+            action: {
+              in: [
+                "PAYMENT_PROCESS",
+                "WALLET_MANAGE",
+                "SETTLEMENT_PAYOUT_EXECUTE",
+                "SETTLEMENT_RECONCILIATION_EXECUTE",
+                "SETTLEMENT_RECONCILIATION_RESOLVE",
+              ],
+            },
+          },
+        },
+      });
+    }
 
     for (const action of rolePermissions) {
       const permission =
