@@ -81,6 +81,7 @@ async function searchPlacesInAngola(value: string, signal: AbortSignal): Promise
 const choices: Record<Group, Array<{ id: string; title: string; detail: string; icon: string }>> = {
   EXECUTIVE: [
     { id: "TAXI", title: "Táxi normal", detail: "Viatura ligeira · até 4 passageiros", icon: "sedan" },
+    { id: "EXECUTIVE", title: "Executivo", detail: "Sedan de luxo · até 4 passageiros", icon: "EXECUTIVE_SEDAN" },
   ],
   MOTO: [{ id: "MOTO_TAXI", title: "Moto", detail: "Moto-táxi · 1 passageiro", icon: "motorcycle" }],
 };
