@@ -38,7 +38,7 @@ async function getActor() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { id: true, name: true, email: true, role: true, isFounder: true, status: true },
+    select: { id: true, name: true, email: true, isFounder: true, status: true },
   });
   if (!user || ["SUSPENDED", "LOCKED", "DELETED"].includes(user.status)) return null;
 
