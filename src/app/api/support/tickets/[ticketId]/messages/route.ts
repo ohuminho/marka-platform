@@ -5,6 +5,7 @@ import { AuthConfig } from "@/core/authentication/auth.config";
 import { SessionService } from "@/core/auth/sessions/session.service";
 import { prisma } from "@/database/client/prisma";
 import { markaSupportEmailService } from "@/core/communications/marka-support-email.service";
+import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 
 async function readJson(request: Request): Promise<unknown | null> {
   try {
@@ -24,13 +25,14 @@ export async function POST(request: Request, context: { params: Promise<{ ticket
 
     const user = await prisma.user.findUnique({
       where: { id: session.userId },
-      select: { id: true, role: true, isFounder: true, status: true },
+      select: { id: true, isFounder: true, status: true },
     });
     if (!user || ["SUSPENDED", "LOCKED", "DELETED"].includes(user.status)) {
       return NextResponse.json({ message: "Conta indisponível." }, { status: 401 });
     }
 
-    const isStaff = user.isFounder || ["ADMIN", "SUPER_ADMIN", "SUPPORT", "OPERATIONS"].includes(user.role.toUpperCase());
+    const staffAuthorization = await authorizeAdminPermission("ADMIN_SUPPORT_MANAGE");
+    const isStaff = user.isFounder || !("error" in staffAuthorization);
     const { ticketId } = await context.params;
     const ticket = await prisma.supportTicket.findUnique({
       where: { id: ticketId },
