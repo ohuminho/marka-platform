@@ -21,7 +21,7 @@ export default function RoleContextSummary() {
       </div>
       <div className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
         <p className="text-[9px] uppercase tracking-[0.18em] text-[var(--theme-text-muted)]">Role</p>
-        <p className="mt-2 text-sm font-medium text-[var(--theme-text)]">{user?.role || authorization.roles[0] || ", "}</p>
+        <p className="mt-2 text-sm font-medium text-[var(--theme-text)]">{user?.isFounder ? "OWNER" : authorization.roles.length ? authorization.roles.join(", ") : user?.role || "CUSTOMER"}</p>
       </div>
       <div className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface)] p-4">
         <p className="text-[9px] uppercase tracking-[0.18em] text-[var(--theme-text-muted)]">Organization</p>
