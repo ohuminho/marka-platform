@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 import { z } from "zod";
