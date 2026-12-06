@@ -265,6 +265,8 @@ export async function PATCH(request: Request) {
       "FREIGHT_PROVIDER_HAS_ACTIVE_ASSIGNMENTS",
       "FREIGHT_VEHICLE_HAS_ACTIVE_ASSIGNMENTS",
       "FREIGHT_PROVIDER_MUST_BE_VERIFIED",
+      "FREIGHT_PROVIDER_STATUS_CHANGED",
+      "FREIGHT_VEHICLE_STATUS_CHANGED",
     ].includes(code);
     const message = code === "FREIGHT_FLEET_ENTITY_NOT_FOUND"
       ? "Prestador ou viatura não encontrado nesta organização."
