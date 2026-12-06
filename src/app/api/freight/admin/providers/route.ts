@@ -118,9 +118,9 @@ export async function PATCH(request: Request) {
 
   const { entityType, entityId, status, reason } = parsed.data;
   const requiresReason = status === "SUSPENDED" || status === "BLOCKED" || status === "RETIRED";
-  if (requiresReason && !reason) {
+  if (requiresReason && (reason?.trim().length ?? 0) < 8) {
     return NextResponse.json({
-      message: "Indique o motivo da suspensão, bloqueio ou retirada da viatura.",
+      message: "Indique um motivo com pelo menos 8 caracteres para suspender, bloquear ou retirar a viatura.",
       code: "FREIGHT_FLEET_REASON_REQUIRED",
     }, { status: 422 });
   }
@@ -170,18 +170,12 @@ export async function PATCH(request: Request) {
         if (status === "BLOCKED" && activeProviderAssignments > 0) {
           throw new Error("FREIGHT_PROVIDER_HAS_ACTIVE_ASSIGNMENTS");
         }
-        if (status === "VERIFIED") {
-          await tx.freightProvider.update({
-            where: { id: provider.id },
-            data: { status: "VERIFIED", availability: "OFFLINE" },
-          });
-        } else {
-          const providerStatus = status === "SUSPENDED" ? "SUSPENDED" : "BLOCKED";
-          await tx.freightProvider.update({
-            where: { id: provider.id },
-            data: { status: providerStatus, availability: "OFFLINE" },
-          });
-        }
+        const providerStatus = status === "VERIFIED" ? "VERIFIED" : status === "SUSPENDED" ? "SUSPENDED" : "BLOCKED";
+        const providerUpdated = await tx.freightProvider.updateMany({
+          where: { id: provider.id, organizationId: auth.organizationId, status: provider.status, availability: provider.availability },
+          data: { status: providerStatus, availability: "OFFLINE" },
+        });
+        if (providerUpdated.count !== 1) throw new Error("FREIGHT_PROVIDER_STATUS_CHANGED");
         await tx.auditLog.create({
           data: {
             actorUserId: auth.user.id,
@@ -229,10 +223,11 @@ export async function PATCH(request: Request) {
       const vehicleStatus = status === "ACTIVE" ? "ACTIVE"
         : status === "SUSPENDED" ? "SUSPENDED"
           : status === "BLOCKED" ? "BLOCKED" : "RETIRED";
-      await tx.freightProviderVehicle.update({
-        where: { id: vehicle.id },
+      const vehicleUpdated = await tx.freightProviderVehicle.updateMany({
+        where: { id: vehicle.id, providerId: provider.id, status: vehicle.status },
         data: { status: vehicleStatus },
       });
+      if (vehicleUpdated.count !== 1) throw new Error("FREIGHT_VEHICLE_STATUS_CHANGED");
       await tx.auditLog.create({
         data: {
           actorUserId: auth.user.id,
