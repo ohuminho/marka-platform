@@ -274,7 +274,9 @@ export async function PATCH(request: Request) {
           ? "A viatura tem serviços atribuídos. Pode suspendê-la para impedir novas atribuições; bloquear ou retirar exige concluir/reafectar esses serviços."
           : code === "FREIGHT_PROVIDER_MUST_BE_VERIFIED"
             ? "A viatura só pode ser activada quando o prestador estiver verificado."
-            : "Não foi possível actualizar o estado operacional.";
+            : code === "FREIGHT_PROVIDER_STATUS_CHANGED" || code === "FREIGHT_VEHICLE_STATUS_CHANGED"
+              ? "O estado foi alterado por outra operação. Atualize a frota e tente novamente."
+              : "Não foi possível actualizar o estado operacional.";
     return NextResponse.json({ message, code }, { status: conflict ? 409 : 500 });
   }
 }
