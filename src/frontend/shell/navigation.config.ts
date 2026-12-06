@@ -256,7 +256,7 @@ export const NavigationConfig = {
           title: "Reports",
           route: "/app/admin/reports",
           description: "Platform intelligence",
-          permissions: ["ADMIN_REPORTS_READ", "ADMIN_GROWTH_READ"],
+          permissions: ["ADMIN_REPORTS_READ"],
         },
         {
           title: "Commercial Leads",
