@@ -67,8 +67,8 @@ export default function MobilityFreightProviderDesk() {
   const changeStatus = async (entityType: "PROVIDER" | "VEHICLE", entityId: string, status: string) => {
     if (!organizationId) return;
     const reason = (reasons[entityId] ?? "").trim();
-    if (["SUSPENDED", "BLOCKED", "RETIRED"].includes(status) && reason.length < 5) {
-      setError("Indique um motivo com pelo menos cinco caracteres antes desta decisão."); return;
+    if (["SUSPENDED", "BLOCKED", "RETIRED"].includes(status) && reason.length < 8) {
+      setError("Indique um motivo com pelo menos oito caracteres antes desta decisão."); return;
     }
     setSaving(entityId); setError(null); setNotice(null);
     try {
@@ -78,7 +78,7 @@ export default function MobilityFreightProviderDesk() {
         body: JSON.stringify({ entityType, entityId, status, reason: reason || undefined }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Não foi possível actualizar o estado.");
+      if (!response.ok) { if (response.status === 409) await load(); throw new Error(data.message || "Não foi possível actualizar o estado."); }
       setNotice(data.message || "Estado operacional actualizado.");
       setReasons((current) => ({ ...current, [entityId]: "" }));
       await load();
