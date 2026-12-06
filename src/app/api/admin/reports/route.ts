@@ -44,6 +44,15 @@ export async function GET() {
           actor: { select: { name: true } },
         },
       }),
+      prisma.securityEvent.findMany({
+        where: { createdAt: { gte: from } },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: {
+          id: true, type: true, severity: true, createdAt: true,
+          actor: { select: { name: true } },
+        },
+      }),
     ]);
 
     const statusMap = (rows: Array<{ status: string; _count: { _all: number } }>) =>
@@ -73,6 +82,13 @@ export async function GET() {
         action: event.action,
         entityType: event.entityType,
         entityId: event.entityId,
+        createdAt: event.createdAt.toISOString(),
+        actorName: event.actor?.name ?? "Sistema",
+      })),
+      recentSecurityEvents: recentSecurityEvents.map((event) => ({
+        id: event.id,
+        type: event.type,
+        severity: event.severity,
         createdAt: event.createdAt.toISOString(),
         actorName: event.actor?.name ?? "Sistema",
       })),

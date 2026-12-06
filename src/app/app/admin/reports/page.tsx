@@ -23,6 +23,9 @@ type Report = {
     id: string; action: string; entityType: string | null;
     entityId: string | null; createdAt: string; actorName: string;
   }>;
+  recentSecurityEvents: Array<{
+    id: string; type: string; severity: string; createdAt: string; actorName: string;
+  }>;
   definitions: Record<string, string>;
 };
 
@@ -205,6 +208,37 @@ export default function AdminReportsPage() {
                   <StatusPanel title="Vendedores" values={report.statuses.vendors} />
                   <StatusPanel title="Mobilidade" values={report.statuses.mobilityRides} />
                   <StatusPanel title="Transacções" values={report.statuses.transactions} />
+                </div>
+              </section>
+
+              <section className="space-y-3">
+                <div>
+                  <p className="text-[9px] uppercase tracking-[0.22em] text-rose-200/65">Security monitoring</p>
+                  <h2 className="mt-1 text-lg font-semibold text-[var(--theme-text)]">Eventos de segurança recentes</h2>
+                  <p className="mt-1 text-xs text-[var(--theme-text)]/40">Até 10 eventos dos últimos 30 dias. Endereços IP e metadata técnica não são expostos.</p>
+                </div>
+                <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111115]/80">
+                  {report.recentSecurityEvents.length === 0 ? (
+                    <p className="p-5 text-xs text-white/35">Não existem eventos de segurança registados neste período.</p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[560px] text-left">
+                        <thead className="border-b border-white/[0.07] text-[9px] uppercase tracking-[0.16em] text-white/30">
+                          <tr><th className="px-5 py-3 font-medium">Evento</th><th className="px-5 py-3 font-medium">Severidade</th><th className="px-5 py-3 font-medium">Responsável</th><th className="px-5 py-3 font-medium">Data</th></tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.05]">
+                          {report.recentSecurityEvents.map((event) => (
+                            <tr key={event.id}>
+                              <td className="px-5 py-3 text-xs text-white/75">{event.type.replaceAll("_", " ")}</td>
+                              <td className={"px-5 py-3 text-[10px] font-semibold " + (event.severity === "CRITICAL" ? "text-rose-300" : event.severity === "WARNING" ? "text-amber-200" : "text-white/50")}>{event.severity}</td>
+                              <td className="px-5 py-3 text-xs text-white/55">{event.actorName}</td>
+                              <td className="px-5 py-3 text-xs text-white/40">{dateTime(event.createdAt)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               </section>
 
