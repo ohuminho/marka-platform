@@ -61,51 +61,69 @@ export async function PATCH(request: Request) {
   const parsed = decisionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ message: "Decisão de revisão inválida.", errors: parsed.error.flatten().fieldErrors }, { status: 400 });
   const { driverId, status, reason } = parsed.data;
-  if ((status === "SUSPENDED" || status === "BLOCKED") && !reason) {
-    return NextResponse.json({ message: "É obrigatório indicar o motivo da suspensão ou bloqueio." }, { status: 422 });
-  }
-
-  const driver = await prisma.mobilityDriver.findFirst({
-    where: { id: driverId, organizationId: auth.organizationId },
-    include: {
-      verifications: { select: { documentType: true, status: true, documentExpiry: true, reviewedBy: true } },
-      vehicles: { where: { activeUntil: null, isPrimary: true }, include: { vehicle: { include: { verifications: { select: { documentType: true, status: true, documentExpiry: true, reviewedBy: true } } } } } },
-    },
-  });
-  if (!driver) return NextResponse.json({ message: "Candidatura de motorista não encontrada." }, { status: 404 });
-
-  if (status === "ACTIVE") {
-    const now = new Date();
-    const primaryVehicle = driver.vehicles[0]?.vehicle;
-    const driverRequirements = primaryVehicle?.type === "MOTORCYCLE"
-      ? [...DRIVER_DOCUMENTS, ...MOTORCYCLE_DRIVER_DOCUMENTS]
-      : DRIVER_DOCUMENTS;
-    const missingDriverDocuments = driverRequirements.filter((type) => !isCurrentVerified(driver.verifications, type, now, driver.userId));
-    const vehicleRequirements = primaryVehicle?.type === "MOTORCYCLE"
-      ? [...VEHICLE_DOCUMENTS, "VEHICLE_IDENTIFICATION_MARKINGS"]
-      : VEHICLE_DOCUMENTS;
-    const missingVehicleDocuments = primaryVehicle ? vehicleRequirements.filter((type) => !isCurrentVerified(primaryVehicle.verifications, type, now, driver.userId)) : ["VEHICLE_NOT_REGISTERED"];
-    if (missingDriverDocuments.length || missingVehicleDocuments.length || !primaryVehicle) {
-      return NextResponse.json({
-        message: "Ativação bloqueada: todos os documentos obrigatórios têm de estar verificados e dentro da validade, e deve existir uma viatura registada.",
-        code: "DRIVER_COMPLIANCE_INCOMPLETE",
-        missingDriverDocuments,
-        missingVehicleDocuments,
-      }, { status: 422 });
-    }
+  const requiresReason = status === "SUSPENDED" || status === "BLOCKED";
+  if (requiresReason && (reason?.trim().length ?? 0) < 8) {
+    return NextResponse.json({ message: "Indique um motivo com pelo menos 8 caracteres.", code: "DRIVER_REASON_REQUIRED" }, { status: 422 });
   }
 
   const requestHeaders = await headers();
   const ipAddress = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim().slice(0, 64) ?? null;
   const userAgent = requestHeaders.get("user-agent")?.slice(0, 500) ?? null;
   try {
-    await prisma.$transaction(async (tx) => {
-      await tx.mobilityDriver.update({ where: { id: driver.id }, data: { status } });
-      if (status === "ACTIVE" && driver.vehicles[0]?.vehicle) {
-        await tx.mobilityVehicle.update({ where: { id: driver.vehicles[0].vehicle.id }, data: { status: "ACTIVE" } });
-      } else if (status !== "ACTIVE") {
-        await tx.mobilityDriverAvailability.updateMany({ where: { driverId: driver.id }, data: { status: "OFFLINE", lastOfflineAt: new Date() } });
+    const result = await prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "MobilityDriver"
+        WHERE "id" = ${driverId} AND "organizationId" = ${auth.organizationId}
+        FOR UPDATE
+      `;
+      if (locked.length !== 1) throw new Error("DRIVER_NOT_FOUND");
+
+      const driver = await tx.mobilityDriver.findFirst({
+        where: { id: driverId, organizationId: auth.organizationId },
+        include: {
+          verifications: { select: { documentType: true, status: true, documentExpiry: true, reviewedBy: true } },
+          vehicles: { where: { activeUntil: null, isPrimary: true }, include: { vehicle: { include: { verifications: { select: { documentType: true, status: true, documentExpiry: true, reviewedBy: true } } } } } },
+        },
+      });
+      if (!driver) throw new Error("DRIVER_NOT_FOUND");
+
+      const primaryVehicle = driver.vehicles[0]?.vehicle ?? null;
+      if (status === "ACTIVE") {
+        const now = new Date();
+        const driverRequirements = primaryVehicle?.type === "MOTORCYCLE"
+          ? [...DRIVER_DOCUMENTS, ...MOTORCYCLE_DRIVER_DOCUMENTS]
+          : DRIVER_DOCUMENTS;
+        const missingDriverDocuments = driverRequirements.filter((type) => !isCurrentVerified(driver.verifications, type, now, driver.userId));
+        const vehicleRequirements = primaryVehicle?.type === "MOTORCYCLE"
+          ? [...VEHICLE_DOCUMENTS, "VEHICLE_IDENTIFICATION_MARKINGS"]
+          : VEHICLE_DOCUMENTS;
+        const missingVehicleDocuments = primaryVehicle
+          ? vehicleRequirements.filter((type) => !isCurrentVerified(primaryVehicle.verifications, type, now, driver.userId))
+          : ["VEHICLE_NOT_REGISTERED"];
+        if (missingDriverDocuments.length || missingVehicleDocuments.length || !primaryVehicle) {
+          throw new Error("DRIVER_COMPLIANCE_INCOMPLETE:" + JSON.stringify({ missingDriverDocuments, missingVehicleDocuments }));
+        }
       }
+
+      const updated = await tx.mobilityDriver.updateMany({
+        where: { id: driver.id, organizationId: auth.organizationId, status: driver.status },
+        data: { status },
+      });
+      if (updated.count !== 1) throw new Error("DRIVER_STATUS_CHANGED");
+
+      if (status === "ACTIVE" && primaryVehicle) {
+        const vehicleUpdated = await tx.mobilityVehicle.updateMany({
+          where: { id: primaryVehicle.id, status: primaryVehicle.status },
+          data: { status: "ACTIVE" },
+        });
+        if (vehicleUpdated.count !== 1) throw new Error("DRIVER_VEHICLE_CHANGED");
+      } else if (status !== "ACTIVE") {
+        await tx.mobilityDriverAvailability.updateMany({
+          where: { driverId: driver.id },
+          data: { status: "OFFLINE", lastOfflineAt: new Date() },
+        });
+      }
+
       await tx.auditLog.create({
         data: {
           actorUserId: auth.user.id,
@@ -116,13 +134,27 @@ export async function PATCH(request: Request) {
           entityId: driver.id,
           ipAddress,
           userAgent,
-          metadata: { status, reason: reason?.trim() || null, driverUserId: driver.userId, primaryVehicleId: driver.vehicles[0]?.vehicle.id ?? null },
+          metadata: { previousStatus: driver.status, status, reason: reason?.trim() || null, driverUserId: driver.userId, primaryVehicleId: primaryVehicle?.id ?? null },
         },
       });
+      return { driverId: driver.id, status, primaryVehicleId: primaryVehicle?.id ?? null };
     });
-    return NextResponse.json({ success: true, driverId: driver.id, status, message: status === "ACTIVE" ? "Motorista e viatura ativados após verificação." : "Estado operacional atualizado." });
+    return NextResponse.json({ success: true, ...result, message: status === "ACTIVE" ? "Motorista e viatura ativados após verificação." : "Estado operacional atualizado." });
   } catch (error) {
-    console.error("[MARKA_ADMIN_DRIVER_REVIEW]", error instanceof Error ? error.message : "unknown error");
+    const code = error instanceof Error ? error.message : "DRIVER_REVIEW_FAILED";
+    if (code === "DRIVER_NOT_FOUND") return NextResponse.json({ message: "Candidatura de motorista não encontrada." }, { status: 404 });
+    if (code === "DRIVER_STATUS_CHANGED" || code === "DRIVER_VEHICLE_CHANGED") {
+      return NextResponse.json({ message: "A candidatura ou a viatura foi alterada por outra operação. Atualize a lista e tente novamente.", code }, { status: 409 });
+    }
+    if (code.startsWith("DRIVER_COMPLIANCE_INCOMPLETE:")) {
+      const details = JSON.parse(code.slice("DRIVER_COMPLIANCE_INCOMPLETE:".length)) as { missingDriverDocuments: string[]; missingVehicleDocuments: string[] };
+      return NextResponse.json({
+        message: "Ativação bloqueada: todos os documentos obrigatórios têm de estar verificados e dentro da validade, e deve existir uma viatura registada.",
+        code: "DRIVER_COMPLIANCE_INCOMPLETE",
+        ...details,
+      }, { status: 422 });
+    }
+    console.error("[MARKA_ADMIN_DRIVER_REVIEW]", code);
     return NextResponse.json({ message: "Não foi possível guardar a decisão de revisão." }, { status: 500 });
   }
 }
