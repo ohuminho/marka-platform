@@ -37,7 +37,6 @@ export default function AdminUsersPage() {
   const [reason, setReason] = useState("");
 
   const loadUsers = useCallback(async () => {
-    await Promise.resolve();
     setLoading(true);
     setError("");
     try {
@@ -57,7 +56,10 @@ export default function AdminUsersPage() {
     }
   }, [query, status, page]);
 
-  useEffect(() => { void loadUsers(); }, [loadUsers]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadUsers(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadUsers]);
 
   async function changeStatus(user: AdminUser) {
     if (user.isFounder) return;
