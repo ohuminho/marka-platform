@@ -40,7 +40,7 @@ export default function AdminVendorsPage() {
   async function decide(vendor: Vendor, status: "ACTIVE" | "SUSPENDED" | "CLOSED") {
     setError(""); setNotice("");
     const reason = status === "ACTIVE" ? undefined : window.prompt(status === "CLOSED" ? "Motivo obrigatório da rejeição:" : "Motivo obrigatório da suspensão:")?.trim();
-    if (status !== "ACTIVE" && !reason) { setError("É necessário indicar um motivo."); return; }
+    if (status !== "ACTIVE" && (reason?.length ?? 0) < 8) { setError("Indique um motivo com pelo menos 8 caracteres."); return; }
     setBusyId(vendor.id);
     try {
       const response = await fetch("/api/admin/vendors", {
@@ -49,7 +49,7 @@ export default function AdminVendorsPage() {
         body: JSON.stringify({ vendorId: vendor.id, status, reason }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || "A decisão não foi guardada.");
+      if (!response.ok) { if (response.status === 409) await load(); throw new Error(data.message || "A decisão não foi guardada."); }
       setNotice(data.message || "Estado atualizado.");
       await load();
     } catch (cause) {
