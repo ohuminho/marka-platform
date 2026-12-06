@@ -35,6 +35,7 @@ const REQUIRED_DRIVER_DOCUMENTS = [
 const MOTOTAXI_DRIVER_DOCUMENT = {
   documentType: "MOTOTAXI_PROFESSIONAL_CARD",
   label: "Carteira profissional de moto-taxista emitida pela entidade competente (obrigatória para moto-táxi)",
+  expiryRequired: true,
 } as const;
 
 export async function GET(request: Request) {
