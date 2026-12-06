@@ -77,7 +77,7 @@ export default function AdminMobilityDriversPage() {
   async function decide(driver: Driver, status: "ACTIVE" | "SUSPENDED" | "BLOCKED") {
     setError(""); setNotice("");
     const reason = status === "ACTIVE" ? undefined : window.prompt(status === "SUSPENDED" ? "Motivo obrigatório da suspensão:" : "Motivo obrigatório do bloqueio:")?.trim();
-    if (status !== "ACTIVE" && !reason) { setError("É necessário indicar um motivo."); return; }
+    if (status !== "ACTIVE" && (reason?.length ?? 0) < 8) { setError("Indique um motivo com pelo menos 8 caracteres."); return; }
     setBusyId(driver.id);
     try {
       const response = await fetch("/api/mobility/admin/drivers", {
