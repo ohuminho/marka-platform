@@ -41,39 +41,57 @@ export async function POST(request: Request) {
       if (complianceDocument?.profile.subjectType === "KYD") {
         const documentType = complianceDocument.documentType;
         const status = body.status;
-        if (documentType.startsWith("VEHICLE_")) {
-          await prisma.mobilityVehicleVerification.updateMany({
-            where: {
-              documentType,
-              metadata: { path: ["complianceDocumentId"], equals: complianceDocument.id },
-            },
-            data: {
-              status,
-              reviewedAt: new Date(),
-              reviewedBy: (await new SessionService().validate(token!))?.userId ?? null,
-              rejectionReason: status === "REJECTED" && typeof body.reason === "string" ? body.reason : null,
-            },
+        const reviewerId = (await new SessionService().validate(token))?.userId ?? null;
+        const driver = await prisma.mobilityDriver.findUnique({
+          where: { userId: complianceDocument.profile.subjectId },
+          select: { id: true, organizationId: true },
+        });
+        if (driver) {
+          await prisma.$transaction(async (tx) => {
+            if (documentType.startsWith("VEHICLE_")) {
+              await tx.mobilityVehicleVerification.updateMany({
+                where: {
+                  documentType,
+                  metadata: { path: ["complianceDocumentId"], equals: complianceDocument.id },
+                  vehicle: { drivers: { some: { driverId: driver.id, activeUntil: null } } },
+                },
+                data: {
+                  status,
+                  reviewedAt: new Date(),
+                  reviewedBy: reviewerId,
+                  rejectionReason: status === "REJECTED" && typeof body.reason === "string" ? body.reason : null,
+                },
+              });
+            } else {
+              await tx.mobilityDriverVerification.updateMany({
+                where: {
+                  driverId: driver.id,
+                  documentType,
+                  metadata: { path: ["complianceDocumentId"], equals: complianceDocument.id },
+                },
+                data: {
+                  status,
+                  reviewedAt: new Date(),
+                  reviewedBy: reviewerId,
+                  rejectionReason: status === "REJECTED" && typeof body.reason === "string" ? body.reason : null,
+                },
+              });
+            }
+
+            // A rejected identity or vehicle document invalidates the driver's
+            // operational eligibility immediately. Keep the decision and
+            // offline transition in the same database transaction.
+            if (status === "REJECTED") {
+              await tx.mobilityDriver.updateMany({
+                where: { id: driver.id, organizationId: driver.organizationId, status: "ACTIVE" },
+                data: { status: "PENDING" },
+              });
+              await tx.mobilityDriverAvailability.updateMany({
+                where: { driverId: driver.id },
+                data: { status: "OFFLINE", lastOfflineAt: new Date() },
+              });
+            }
           });
-        } else {
-          const driver = await prisma.mobilityDriver.findUnique({
-            where: { userId: complianceDocument.profile.subjectId },
-            select: { id: true },
-          });
-          if (driver) {
-            await prisma.mobilityDriverVerification.updateMany({
-              where: {
-                driverId: driver.id,
-                documentType,
-                metadata: { path: ["complianceDocumentId"], equals: complianceDocument.id },
-              },
-              data: {
-                status,
-                reviewedAt: new Date(),
-                reviewedBy: (await new SessionService().validate(token!))?.userId ?? null,
-                rejectionReason: status === "REJECTED" && typeof body.reason === "string" ? body.reason : null,
-              },
-            });
-          }
         }
       }
     }
