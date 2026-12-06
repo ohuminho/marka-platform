@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import DynamicBackground from "@/design-system/backgrounds/DynamicBackground";
 import AppShell from "@/frontend/shell/AppShell";
@@ -97,12 +97,11 @@ export default function MarkaOwnerAccessPage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
-  const selectedRole = useMemo(
-    () => data?.roles.find((role) => role.id === roleId) ?? null,
-    [data, roleId],
-  );
 
   async function mutate(payload: Record<string, string>) {
     setBusy(true);
