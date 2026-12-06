@@ -100,7 +100,7 @@ export async function PATCH(request: NextRequest) {
 
     const requestHeaders = request.headers;
     await prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: userId }, data: { status: nextStatus } });
+      await tx.user.update({ where: { id: userId }, data: { status: nextStatus as "ACTIVE" | "SUSPENDED" } });
       await tx.auditLog.create({
         data: {
           actorUserId: auth.userId,
