@@ -110,7 +110,9 @@ export default function AdminPage() {
   }, [isFounder]);
 
   useEffect(() => {
-    if (isFounder) void loadOverview();
+    if (!isFounder) return;
+    const timer = window.setTimeout(() => void loadOverview(), 0);
+    return () => window.clearTimeout(timer);
   }, [isFounder, loadOverview]);
 
   const groupedModules = groupOrder.map((group) => ({
