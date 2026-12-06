@@ -107,7 +107,30 @@ export default function AdminReportsPage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/reports", {
+      method: "GET", credentials: "include", cache: "no-store",
+    })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.message || "Não foi possível carregar os relatórios.");
+        return payload as Report;
+      })
+      .then((payload) => {
+        if (!active) return;
+        setReport(payload);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Falha ao consultar os relatórios.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   return (
     <DynamicBackground>
