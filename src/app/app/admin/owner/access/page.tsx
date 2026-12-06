@@ -227,7 +227,17 @@ export default function MarkaOwnerAccessPage() {
                 <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--theme-text)]/40">Matriz de permissões</p>
                 <h2 className="mt-1 text-xl font-semibold text-[var(--theme-text)]">Perfis operacionais</h2>
               </div>
-              <span className="text-xs tabular-nums text-[var(--theme-text)]/40">{data?.roles.length ?? 0} perfis</span>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs tabular-nums text-[var(--theme-text)]/40">{data?.roles.length ?? 0} perfis</span>
+                <button
+                  type="button"
+                  onClick={() => void mutate({ action: "SYNC_TEMPLATES" })}
+                  disabled={busy || loading}
+                  className="rounded-full border border-[#E5B84B]/35 px-4 py-2 text-[10px] font-medium text-[#E5B84B] transition hover:bg-[#E5B84B]/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {busy ? "A sincronizar…" : "Sincronizar templates"}
+                </button>
+              </div>
             </div>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {data?.roles.map((role) => (
