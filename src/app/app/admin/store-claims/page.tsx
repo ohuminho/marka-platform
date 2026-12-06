@@ -37,7 +37,7 @@ export default function AdminStoreClaimsPage() {
 
   async function decide(claim: Claim, action: "APPROVE" | "REJECT") {
     const decisionNote = window.prompt(action === "APPROVE" ? "Nota interna da transferência (opcional):" : "Motivo da rejeição:")?.trim() || "";
-    if (action === "REJECT" && !decisionNote) { setError("Indique o motivo da rejeição."); return; }
+    if (action === "REJECT" && decisionNote.length < 8) { setError("Indique um motivo com pelo menos 8 caracteres."); return; }
     if (action === "APPROVE" && !window.confirm("Confirmou a titularidade por contacto e evidência fora desta página? A gestão da loja será transferida para esta conta.")) return;
     setBusy(claim.id); setError(""); setNotice("");
     try {
@@ -46,7 +46,7 @@ export default function AdminStoreClaimsPage() {
         body: JSON.stringify({ claimId: claim.id, action, decisionNote }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Não foi possível guardar a decisão.");
+      if (!response.ok) { if (response.status === 409) await load(); throw new Error(data.message || "Não foi possível guardar a decisão."); }
       setNotice(data.message || "Pedido atualizado.");
       await load();
     } catch (cause) {
