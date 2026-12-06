@@ -37,6 +37,7 @@ export default function AdminUsersPage() {
   const [reason, setReason] = useState("");
 
   const loadUsers = useCallback(async () => {
+    await Promise.resolve();
     setLoading(true);
     setError("");
     try {
