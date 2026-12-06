@@ -88,12 +88,10 @@ export default function AdminPage() {
   const visibleModules = modules.filter((item) => isFounder || hasAnyPermission(item.permissions));
   const [overview, setOverview] = useState<Overview | null>(null);
   const [overviewError, setOverviewError] = useState<string | null>(null);
-  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewLoading, setOverviewLoading] = useState(true);
 
   const loadOverview = useCallback(async () => {
     if (!isFounder) return;
-    setOverviewLoading(true);
-    setOverviewError(null);
     try {
       const response = await fetch("/api/admin/owner/overview", {
         method: "GET",
@@ -102,6 +100,7 @@ export default function AdminPage() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.message || "Não foi possível obter os indicadores.");
+      setOverviewError(null);
       setOverview(payload as Overview);
     } catch (error) {
       setOverviewError(error instanceof Error ? error.message : "Falha ao carregar indicadores.");
@@ -164,14 +163,14 @@ export default function AdminPage() {
                   <h2 className="mt-1 text-lg font-semibold tracking-tight text-[var(--theme-text)]">Visão executiva</h2>
                   <p className="mt-1 text-xs text-[var(--theme-text)]/40">Indicadores agregados consultados directamente na base de dados.</p>
                 </div>
-                <button type="button" onClick={() => void loadOverview()} disabled={overviewLoading} className="rounded-full border border-[#D7B45A]/25 px-3.5 py-2 text-[10px] font-medium text-[#D7B45A] transition hover:bg-[#D7B45A]/[0.08] disabled:opacity-40">
+                <button type="button" onClick={() => { setOverviewLoading(true); void loadOverview(); }} disabled={overviewLoading} className="rounded-full border border-[#D7B45A]/25 px-3.5 py-2 text-[10px] font-medium text-[#D7B45A] transition hover:bg-[#D7B45A]/[0.08] disabled:opacity-40">
                   {overviewLoading ? "A actualizar…" : "↻ Actualizar dados"}
                 </button>
               </div>
               {overviewError && (
                 <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/20 bg-rose-400/[0.05] px-4 py-3">
                   <p className="text-xs text-rose-200">{overviewError}</p>
-                  <button type="button" onClick={() => void loadOverview()} className="text-[10px] font-semibold text-[#D7B45A] underline">Tentar novamente</button>
+                  <button type="button" onClick={() => { setOverviewLoading(true); void loadOverview(); }} className="text-[10px] font-semibold text-[#D7B45A] underline">Tentar novamente</button>
                 </div>
               )}
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
