@@ -46,7 +46,7 @@ async function requireFounder() {
   return { userId: session.userId, organizationId: organization.id };
 }
 
-async function syncRoleTemplates(organizationId: string) {
+async function syncRoleTemplates(organizationId: string, actorUserId: string) {
   await prisma.$transaction(async (tx) => {
     const allActions = [...new Set(Object.values(roleTemplates).flat())];
     const permissionIds = new Map<string, string>();
@@ -93,6 +93,18 @@ async function syncRoleTemplates(organizationId: string) {
         },
       });
     }
+
+    await tx.auditLog.create({
+      data: {
+        actorUserId,
+        actorType: "USER",
+        organizationId,
+        action: "ADMIN_ROLE_TEMPLATES_SYNCHRONIZED",
+        entityType: "Organization",
+        entityId: organizationId,
+        metadata: { roleTemplates: Object.keys(roleTemplates) },
+      },
+    });
   });
 }
 
@@ -185,18 +197,7 @@ export async function POST(request: Request) {
 
   try {
     if (parsed.data.action === "SYNC_TEMPLATES") {
-      await syncRoleTemplates(auth.organizationId);
-      await prisma.auditLog.create({
-        data: {
-          actorUserId: auth.userId,
-          actorType: "USER",
-          organizationId: auth.organizationId,
-          action: "ADMIN_ROLE_TEMPLATES_SYNCHRONIZED",
-          entityType: "Organization",
-          entityId: auth.organizationId,
-          metadata: { roleTemplates: Object.keys(roleTemplates) },
-        },
-      });
+      await syncRoleTemplates(auth.organizationId, auth.userId);
       return NextResponse.json({ success: true, message: "Perfis de acesso sincronizados." }, { headers: NO_STORE });
     }
 
