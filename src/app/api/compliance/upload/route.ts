@@ -191,6 +191,18 @@ export async function POST(request: Request) {
           });
         }
       }
+      if (driver) {
+        await prisma.$transaction(async (tx) => {
+          await tx.mobilityDriver.updateMany({
+            where: { id: driver.id, organizationId: driver.organizationId, status: "ACTIVE" },
+            data: { status: "PENDING" },
+          });
+          await tx.mobilityDriverAvailability.updateMany({
+            where: { driverId: driver.id },
+            data: { status: "OFFLINE", lastOfflineAt: new Date() },
+          });
+        });
+      }
     }
     return NextResponse.json(data, { status: response.status, headers: { "cache-control": "no-store" } });
   } catch (error) {
