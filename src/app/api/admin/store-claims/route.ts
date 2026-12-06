@@ -32,7 +32,10 @@ const decisionSchema = z.object({
   claimId: z.string().uuid(),
   action: z.enum(["APPROVE", "REJECT"]),
   decisionNote: z.string().trim().max(2000).optional().default(""),
-});
+}).refine(
+  (value) => value.action !== "REJECT" || value.decisionNote.length >= 8,
+  { path: ["decisionNote"], message: "Indique um motivo com pelo menos 8 caracteres." },
+);
 
 export async function PATCH(request: Request) {
   const auth = await authorizeAdminPermission("ADMIN_STORE_CLAIMS_REVIEW");
@@ -52,6 +55,18 @@ export async function PATCH(request: Request) {
 
   try {
     await prisma.$transaction(async (tx) => {
+      // Compare-and-set prevents two reviewers from deciding the same pending claim.
+      const claimLock = await tx.storeClaimRequest.updateMany({
+        where: { id: claim.id, status: "PENDING" },
+        data: {
+          status: parsed.data.action === "APPROVE" ? "APPROVED" : "REJECTED",
+          reviewedBy: auth.user.id,
+          reviewedAt: new Date(),
+          decisionNote: parsed.data.decisionNote || null,
+        },
+      });
+      if (claimLock.count !== 1) throw new Error("CLAIM_ALREADY_REVIEWED");
+
       if (parsed.data.action === "APPROVE") {
         const existingVendor = await tx.vendor.findFirst({ where: { ownerId: claim.claimantUserId }, select: { id: true } });
         if (existingVendor && existingVendor.id !== claim.store.vendor.id) {
@@ -73,20 +88,22 @@ export async function PATCH(request: Request) {
           update: { status: "ACTIVE" },
           create: { organizationId: organization.id, userId: claim.claimantUserId, status: "ACTIVE" },
         });
-        await tx.vendor.update({
-          where: { id: claim.store.vendor.id },
-          data: { ownerId: claim.claimantUserId, organizationId: organization.id, businessType: claim.businessType, status: "ACTIVE", verified: false },
+        // The ownerId predicate is a second compare-and-set: separate pending
+        // claims for the same store cannot both transfer its ownership.
+        const ownershipTransfer = await tx.vendor.updateMany({
+          where: { id: claim.store.vendor.id, ownerId: claim.store.vendor.ownerId },
+          data: {
+            ownerId: claim.claimantUserId,
+            organizationId: organization.id,
+            businessType: claim.businessType,
+            status: "ACTIVE",
+            verified: false,
+          },
         });
+        if (ownershipTransfer.count !== 1) throw new Error("STORE_OWNERSHIP_CHANGED");
         await tx.store.update({ where: { id: claim.storeId }, data: { status: "ACTIVE" } });
       }
 
-      await tx.storeClaimRequest.update({
-        where: { id: claim.id },
-        data: {
-          status: parsed.data.action === "APPROVE" ? "APPROVED" : "REJECTED",
-          reviewedBy: auth.user.id, reviewedAt: new Date(), decisionNote: parsed.data.decisionNote || null,
-        },
-      });
       await tx.auditLog.create({
         data: {
           actorUserId: auth.user.id, actorType: "ADMIN", organizationId: claim.store.vendor.organizationId,
@@ -104,6 +121,12 @@ export async function PATCH(request: Request) {
   } catch (error) {
     if (error instanceof Error && error.message === "CLAIMANT_ALREADY_HAS_VENDOR") {
       return NextResponse.json({ message: "O requerente já administra outra loja. É necessária uma operação assistida de consolidação antes de transferir a titularidade.", code: "CLAIMANT_ALREADY_HAS_VENDOR" }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "CLAIM_ALREADY_REVIEWED") {
+      return NextResponse.json({ message: "Este pedido já foi analisado por outro operador. Atualize a lista para consultar a decisão.", code: "CLAIM_ALREADY_REVIEWED" }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "STORE_OWNERSHIP_CHANGED") {
+      return NextResponse.json({ message: "A titularidade desta loja foi alterada por outra operação. O pedido não foi aprovado.", code: "STORE_OWNERSHIP_CHANGED" }, { status: 409 });
     }
     console.error("[STORE_CLAIM_REVIEW]", error);
     return NextResponse.json({ message: "Não foi possível concluir a revisão do pedido." }, { status: 500 });
