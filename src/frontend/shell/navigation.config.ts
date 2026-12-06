@@ -348,6 +348,11 @@ export const NavigationConfig = {
       group: "Control Center",
       items: [
         {
+          title: "Command Center",
+          route: "/app/admin",
+          description: "MARKA executive dashboard and operational workspaces",
+        },
+        {
           title: "Everything",
           route: "/app/super-admin",
           description: "Global platform control",
