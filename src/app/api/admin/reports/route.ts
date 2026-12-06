@@ -16,7 +16,7 @@ export async function GET() {
       users, newUsers, vendors, newVendors, products, newProducts,
       orders, newOrders, rides, newRides, transactions, newTransactions,
       auditEvents, criticalSecurityEvents, orderStatuses, vendorStatuses,
-      rideStatuses, transactionStatuses, recentAudit,
+      rideStatuses, transactionStatuses, recentAudit, recentSecurityEvents,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.user.count({ where: { createdAt: { gte: from } } }),
