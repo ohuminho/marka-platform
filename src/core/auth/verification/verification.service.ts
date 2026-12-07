@@ -129,12 +129,20 @@ export class VerificationService {
   }
 
   async invalidateActiveTokens(
-    userId: string
+    userId: string,
+    exceptToken?: string
   ): Promise<void> {
     await prisma.emailVerificationToken.updateMany({
       where: {
         userId,
         verifiedAt: null,
+        ...(exceptToken
+          ? {
+              tokenHash: {
+                not: this.hashToken(exceptToken),
+              },
+            }
+          : {}),
       },
       data: {
         verifiedAt: new Date(),
