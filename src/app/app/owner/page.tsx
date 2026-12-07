@@ -79,6 +79,8 @@ export default function OwnerControlCenterPage() {
               ["Finanças","Consultar liquidações, reconciliações e ocorrências","/app/owner/finance"],
               ["Mobility","Acompanhar motoristas e operações de mobilidade","/app/owner/mobility"],
               ["Equipa e permissões","Atribuir funções e controlar acessos administrativos","/app/admin/owner/access"],
+              ["Confiança e segurança","Analisar ocorrências, recursos e decisões de moderação","/app/super-admin/trust"],
+              ["Suporte","Consultar pedidos, responder a clientes e acompanhar processos","/app/support"],
               ["Relatórios","Consultar desempenho e actividade comercial","/app/admin/reports"],
             ].map(([title, description, href]) => <a key={href} href={href} className="rounded-2xl border border-white/[0.08] bg-[#131317] p-5 transition hover:border-[#E5B84B]/30"><p className="font-semibold text-white">{title}</p><p className="mt-2 text-xs leading-5 text-white/40">{description}</p><p className="mt-4 text-xs font-medium text-[#E5B84B]">Abrir gestão →</p></a>)}
           </div>
