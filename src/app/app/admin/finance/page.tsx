@@ -29,7 +29,7 @@ const fmt = (value: number) => new Intl.NumberFormat("pt-PT").format(value);
 const when = (value: string) => new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 const severityLabel = (value: Finding["severity"]) => value === "CRITICAL" ? "Crítico" : value === "WARNING" ? "Atenção" : "Informativo";
 const label = (value: string) => value.replaceAll("_", " ").toLocaleLowerCase("pt-PT").replace(/^./, c => c.toLocaleUpperCase("pt-PT"));
-const minor = (value: string, currency: string) => `${new Intl.NumberFormat("pt-PT").format(Number(value))} ${currency}`;
+const minor = (value: string, currency: string) => `${new Intl.NumberFormat("pt-PT").format(BigInt(value))} ${currency}`;
 
 function Metric({ label, value, detail }: { label: string; value: number; detail?: string }) {
   return <article className="rounded-2xl border border-white/[0.08] bg-[#111115]/85 p-5">
