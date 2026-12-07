@@ -1,32 +1,16 @@
 import { NextResponse } from "next/server";
 
-import {
-  authenticateMobilityRequest,
-} from "@/app/api/mobility/_lib/auth";
-
 import { prisma } from "@/database/client/prisma";
 import { authorizeAdminPermission } from "@/core/authorization/admin-authorization";
 
-export async function GET(
-  request: Request,
-) {
-  const authentication =
-    await authenticateMobilityRequest(
-      request,
-    );
-
-  if (!authentication.ok) {
-    return authentication.response;
-  }
-
-  const organizationId =
-    authentication.session.organizationId;
-
+export async function GET() {
   const authorization = await authorizeAdminPermission(
     "ADMIN_MOBILITY_READ",
-    { scope: "selected-organization", organizationId },
+    { scope: "selected-organization" },
   );
   if ("error" in authorization) return authorization.error;
+
+  const organizationId = authorization.organizationId;
 
   try {
     const [
