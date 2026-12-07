@@ -46,7 +46,7 @@ export async function GET() {
           take: 100,
           select: {
             id: true, type: true, direction: true, status: true, amountMinor: true, currency: true,
-            reference: true, referenceType: true, orderId: true, vendorId: true, context: true,
+            reference: true, referenceType: true, orderId: true, vendorId: true,
             createdAt: true, completedAt: true,
             vendor: { select: { name: true } },
           },
