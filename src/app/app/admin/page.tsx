@@ -36,6 +36,7 @@ const modules: Array<{
 }> = [
   { title: "Utilizadores", description: "Contas, actividade e estado da comunidade.", href: "/app/admin/users", group: "Plataforma", symbol: "◎", permissions: ["ADMIN_USERS_READ"] },
   { title: "Lojas e vendedores", description: "Aprovações, reivindicações e qualidade do marketplace.", href: "/app/admin/vendors", group: "Marketplace", symbol: "▦", permissions: ["ADMIN_VENDORS_REVIEW"] },
+  { title: "Controlo financeiro", description: "Liquidações, reconciliações, divergências e alertas financeiros.", href: "/app/admin/finance", group: "Finanças", symbol: "◈", permissions: ["ADMIN_FINANCE_READ"] },
   { title: "Profissionais", description: "Verificação de perfis profissionais e credenciais.", href: "/app/admin/private-professionals", group: "Marketplace", symbol: "◇", permissions: ["ADMIN_PRIVATE_PROFESSIONALS_REVIEW"] },
   { title: "Mobilidade", description: "Motoristas, viagens e operação de transporte.", href: "/app/mobility/admin", group: "Operações", symbol: "⌁", permissions: ["ADMIN_MOBILITY_READ", "ADMIN_FREIGHT_READ"] },
   { title: "Revisão de motoristas", description: "Identidade, licenças e documentos de viaturas.", href: "/app/admin/mobility/drivers", group: "Operações", symbol: "↗", permissions: ["ADMIN_MOBILITY_REVIEW"] },
@@ -44,6 +45,9 @@ const modules: Array<{
   { title: "Suporte", description: "Pedidos, acompanhamento e resolução de ocorrências.", href: "/app/support", group: "Risco e confiança", symbol: "◌", permissions: ["ADMIN_SUPPORT_READ"] },
   { title: "Crescimento", description: "Aquisição, actividade e evolução da plataforma.", href: "/app/admin/growth", group: "Inteligência", symbol: "↗", permissions: ["ADMIN_GROWTH_READ"] },
   { title: "Relatórios", description: "Visão de desempenho e informação administrativa.", href: "/app/admin/reports", group: "Inteligência", symbol: "▤", permissions: ["ADMIN_REPORTS_READ"] },
+  { title: "Equipa e permissões", description: "Perfis operacionais, atribuições e governação de acessos.", href: "/app/admin/owner/access", group: "Governação", symbol: "♙", permissions: [] },
+  { title: "Confiança e segurança", description: "Ocorrências, moderação e decisões de segurança.", href: "/app/super-admin/trust", group: "Governação", symbol: "⬡", permissions: ["SYSTEM_ADMIN"] },
+  { title: "Campanhas e publicidade", description: "Gestão de campanhas comerciais da plataforma.", href: "/app/super-admin/advertising", group: "Comercial", symbol: "✳", permissions: ["ADMIN_ADS_READ"] },
   { title: "Oportunidades comerciais", description: "Parceiros, anunciantes e pedidos comerciais.", href: "/app/admin/commercial-leads", group: "Comercial", symbol: "✳", permissions: ["ADMIN_LEADS_READ"] },
 ];
 
@@ -58,7 +62,7 @@ const metricCards: Array<{ label: string; key: keyof Metrics; note: string; symb
   { label: "Alertas críticos", key: "criticalSecurityEvents", note: "Eventos de segurança", symbol: "!" },
 ];
 
-const groupOrder = ["Plataforma", "Marketplace", "Operações", "Risco e confiança", "Inteligência", "Comercial"];
+const groupOrder = ["Plataforma", "Marketplace", "Operações", "Finanças", "Risco e confiança", "Inteligência", "Comercial", "Governação"];
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat("pt-PT").format(value);
@@ -140,9 +144,9 @@ export default function AdminPage() {
                   {isFounder && <span className="rounded-full border border-[#D7B45A]/25 bg-[#D7B45A]/[0.07] px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#D7B45A]">Founder access</span>}
                 </div>
                 <p className="mt-5 text-[10px] uppercase tracking-[0.32em] text-[#D7B45A]/70">MARKA / OPERATIONS INTELLIGENCE</p>
-                <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-[42px]">Command Center<span className="text-[#D7B45A]">.</span></h1>
+                <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-[42px]">{isFounder ? "Owner Control Center" : "Command Center"}<span className="text-[#D7B45A]">.</span></h1>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-white/48">
-                  Centro de comando da plataforma. Acompanha a actividade, supervisiona operações e acede às ferramentas autorizadas a partir de um único ambiente.
+                  {isFounder ? "Centro único de controlo da MARKA. Supervisiona finanças, Marketplace, Mobility, utilizadores, segurança e crescimento a partir de um único ambiente." : "Centro de comando da plataforma. Acompanha a actividade, supervisiona operações e acede às ferramentas autorizadas a partir de um único ambiente."}
                 </p>
               </div>
               <div className="min-w-[190px] rounded-2xl border border-white/[0.08] bg-white/[0.035] p-4 backdrop-blur-xl">
@@ -230,8 +234,8 @@ export default function AdminPage() {
                 <p className="mt-2 text-xs leading-5 text-white/40">Controlo central, estrutura da equipa e políticas de acesso da plataforma.</p>
                 {isFounder ? (
                   <div className="mt-5 space-y-2">
-                    <a href="/app/admin/owner" className="flex items-center justify-between rounded-xl border border-[#D7B45A]/25 bg-[#D7B45A]/[0.07] px-3.5 py-3 text-xs font-semibold text-[#E5C675] transition hover:bg-[#D7B45A]/[0.12]">
-                      <span>Owner Console</span><span>↗</span>
+                    <a href="/app/admin" className="flex items-center justify-between rounded-xl border border-[#D7B45A]/25 bg-[#D7B45A]/[0.07] px-3.5 py-3 text-xs font-semibold text-[#E5C675] transition hover:bg-[#D7B45A]/[0.12]">
+                      <span>Owner Control Center</span><span>↗</span>
                     </a>
                     <a href="/app/admin/owner/access" className="flex items-center justify-between rounded-xl border border-white/[0.08] px-3.5 py-3 text-xs text-white/70 transition hover:border-[#D7B45A]/30 hover:text-[#E5C675]">
                       <span>Equipa e permissões</span><span>↗</span>
