@@ -1,8 +1,8 @@
 {
   "countryCode": "AO",
   "source": "Geofabrik Angola OpenStreetMap extract",
-  "snapshotTimestamp": "2026-11-29T21:21:19Z",
-  "sourceFeatureCount": 17418,
+  "snapshotTimestamp": "2026-12-06T21:21:20Z",
+  "sourceFeatureCount": 17417,
   "eligibleFeaturesInsideAngola": 13106,
   "rejectedOutsideAngola": 453,
   "rejectedUnusableGeometryOrMetadata": 8443,
@@ -97,7 +97,7 @@
     "This is a candidate catalogue. It is not automatically imported into the production database.",
     "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search."
   ],
-  "snapshotAgeDays": 1.02,
+  "snapshotAgeDays": 0.69,
   "maximumAllowedSnapshotAgeDays": 30,
   "preMunicipalityDedupeRecordCount": 6925,
   "municipalitySpatialJoin": {
