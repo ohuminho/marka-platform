@@ -191,7 +191,10 @@ export default function MarkaOwnerConsolePage() {
                 <h2 className="mt-2 text-lg font-semibold text-[var(--theme-text)]">Acessos e equipa</h2>
                 <p className="mt-1 text-sm text-[var(--theme-text)]/45">Atribua funções operacionais com permissões específicas e mantenha o controlo centralizado.</p>
               </div>
-              <a href="/app/admin/owner/access" className="rounded-full border border-[#E5B84B]/40 px-4 py-2 text-xs font-medium text-[#E5B84B] transition hover:bg-[#E5B84B]/10">Gerir acessos →</a>
+              <div className="flex flex-wrap gap-2">
+                <a href="/app/admin/owner/access" className="rounded-full border border-[#E5B84B]/40 px-4 py-2 text-xs font-medium text-[#E5B84B] transition hover:bg-[#E5B84B]/10">Gerir acessos →</a>
+                <a href="/app/admin/finance" className="rounded-full border border-[#E5B84B]/40 px-4 py-2 text-xs font-medium text-[#E5B84B] transition hover:bg-[#E5B84B]/10">Controlo financeiro →</a>
+              </div>
             </div>
           </section>
 
