@@ -52,7 +52,8 @@ async function main(): Promise<void> {
   assert.match(accessRoute, /Cache-Control.*private, no-store/);
 
   // Every template permission must be accepted by the central authorization gate.
-  const templateSection = accessRoute.split("const roleTemplates = {")[1]?.split("const roleDescriptions")[0] ?? "";\n  const templateActions = [...templateSection.matchAll(/"(ADMIN_[A-Z_]+)"/g)].map((match) => match[1]);
+  const templateSection = accessRoute.split("const roleTemplates = {")[1]?.split("const roleDescriptions")[0] ?? "";
+  const templateActions = [...templateSection.matchAll(/"(ADMIN_[A-Z_]+)"/g)].map((match) => match[1]);
   const supportedActions = new Set([...authorization.matchAll(/"(ADMIN_[A-Z_]+)"/g)].map((match) => match[1]));
   assert.ok(templateActions.length > 0, "Role templates must declare permissions.");
   for (const action of templateActions) {
