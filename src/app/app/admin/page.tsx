@@ -234,11 +234,8 @@ export default function AdminPage() {
                 <p className="mt-2 text-xs leading-5 text-white/40">Controlo central, estrutura da equipa e políticas de acesso da plataforma.</p>
                 {isFounder ? (
                   <div className="mt-5 space-y-2">
-                    <a href="/app/admin" className="flex items-center justify-between rounded-xl border border-[#D7B45A]/25 bg-[#D7B45A]/[0.07] px-3.5 py-3 text-xs font-semibold text-[#E5C675] transition hover:bg-[#D7B45A]/[0.12]">
-                      <span>Owner Control Center</span><span>↗</span>
-                    </a>
-                    <a href="/app/admin/owner/access" className="flex items-center justify-between rounded-xl border border-white/[0.08] px-3.5 py-3 text-xs text-white/70 transition hover:border-[#D7B45A]/30 hover:text-[#E5C675]">
-                      <span>Equipa e permissões</span><span>↗</span>
+                    <a href="/app/admin/owner/access" className="flex items-center justify-between rounded-xl border border-[#D7B45A]/25 bg-[#D7B45A]/[0.07] px-3.5 py-3 text-xs font-semibold text-[#E5C675] transition hover:bg-[#D7B45A]/[0.12]">
+                      <span>Gerir equipa e permissões</span><span>↗</span>
                     </a>
                   </div>
                 ) : (
