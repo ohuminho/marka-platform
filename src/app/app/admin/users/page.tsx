@@ -95,7 +95,7 @@ export default function AdminUsersPage() {
           <header className="relative overflow-hidden rounded-[28px] border border-amber-300/15 bg-[#0b0b0e]/85 p-7 shadow-2xl md:p-9">
             <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-amber-300/10" />
             <div className="pointer-events-none absolute -right-7 -top-14 h-52 w-52 rounded-full border border-amber-300/10" />
-            <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-amber-300/70">MARKA / Identity intelligence</p>
+            <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-amber-300/70">MARKA / Owner Control Center · Gestão de identidade</p><a href="/app/owner" className="rounded-xl border border-amber-300/20 px-3 py-2 text-xs text-amber-100/80 transition hover:bg-amber-300/10">← Voltar ao Centro de Controlo</a></div>
             <div className="mt-4 flex flex-wrap items-end justify-between gap-5">
               <div>
                 <h1 className="text-3xl font-semibold tracking-tight text-white md:text-4xl">Gestão de utilizadores</h1>
