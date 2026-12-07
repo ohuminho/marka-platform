@@ -76,7 +76,7 @@ export default function OwnerControlCenterPage() {
             {[
               ["Utilizadores","Consultar perfis, actividade, suspender e reactivar contas","/app/owner/users"],
               ["Empresas e vendedores","Consultar lojas, vendedores e respectivos estados","/app/admin/vendors"],
-              ["Finanças","Consultar liquidações, reconciliações e ocorrências","/app/admin/finance"],
+              ["Finanças","Consultar liquidações, reconciliações e ocorrências","/app/owner/finance"],
               ["Mobility","Acompanhar motoristas e operações de mobilidade","/app/mobility/admin"],
               ["Equipa e permissões","Atribuir funções e controlar acessos administrativos","/app/admin/owner/access"],
               ["Relatórios","Consultar desempenho e actividade comercial","/app/admin/reports"],
