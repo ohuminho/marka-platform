@@ -354,71 +354,9 @@ export const NavigationConfig = {
       group: "Control Center",
       items: [
         {
-          title: "Command Center",
+          title: "Owner Control Center",
           route: "/app/admin",
-          description: "MARKA executive dashboard and operational workspaces",
-        },
-        {
-          title: "Everything",
-          route: "/app/super-admin",
-          description: "Global platform control",
-          permissions: ["SYSTEM_ADMIN"],
-        },
-        {
-          title: "Trust & Safety",
-          route: "/app/super-admin/trust",
-          description: "Review conduct violations and record moderation decisions",
-          permissions: ["SYSTEM_ADMIN"],
-        },
-        {
-          title: "MARKA CV",
-          route: "/app/cv",
-          description: "Create and manage professional CVs",
-        },
-        {
-          title: "AI Assistant",
-          route: "/app/assistant",
-          description: "AI assistance for global platform control",
-        },
-        {
-          title: "Mobility",
-          route: "/app/mobility/admin",
-          description: "Global Mobility operations control",
-          permissions: ["ADMIN_ACCESS"],
-        },
-        {
-          title: "Driver Reviews",
-          route: "/app/admin/mobility/drivers",
-          description: "Global driver and vehicle verification",
-          permissions: ["SYSTEM_ADMIN"],
-        },
-        {
-          title: "Store Approvals",
-          route: "/app/admin/vendors",
-          description: "Global Marketplace seller and store approvals",
-          permissions: ["SYSTEM_ADMIN"],
-        },
-        {
-          title: "Professional Verification",
-          route: "/app/admin/private-professionals",
-          description: "Global professional verification and eligibility",
-          permissions: ["SYSTEM_ADMIN"],
-        },
-        {
-          title: "Compliance",
-          route: "/app/admin/compliance",
-          description: "Global KYC, KYD, KYB and compliance review",
-          permissions: ["SYSTEM_ADMIN"],
-        },
-        {
-          title: "Support",
-          route: "/app/support",
-          description: "Open and track support requests inside MARKA",
-        },
-        {
-          title: "Account",
-          route: "/app/account",
-          description: "Identity, session and access context",
+          description: "Single executive control center for all MARKA operations",
         },
       ],
     },
