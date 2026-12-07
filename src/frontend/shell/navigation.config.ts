@@ -259,6 +259,12 @@ export const NavigationConfig = {
           permissions: ["ADMIN_REPORTS_READ"],
         },
         {
+          title: "Finance Control",
+          route: "/app/admin/finance",
+          description: "Settlement and reconciliation oversight",
+          permissions: ["ADMIN_FINANCE_READ"],
+        },
+        {
           title: "Commercial Leads",
           route: "/app/admin/commercial-leads",
           description: "Partner, merchant and advertising enquiries",
