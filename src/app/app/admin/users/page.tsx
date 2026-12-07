@@ -14,6 +14,23 @@ type AdminUser = {
   activity: { sessions: number; vendors: number; orders: number };
 };
 
+type UserDetail = {
+  identity: {
+    role: string; emailVerifiedAt: string | null; phoneVerifiedAt: string | null;
+    updatedAt: string; profile: { displayName: string | null; locale: string | null; timezone: string | null } | null;
+  };
+  activity: {
+    sessions: { id: string; createdAt: string; lastSeenAt: string | null; expiresAt: string; revokedAt: string | null; userAgent: string | null }[];
+    orders: { id: string; status: string; total: number; currency: string; createdAt: string; items: { quantity: number; subtotal: number }[] }[];
+    vendors: { id: string; name: string; businessType: string | null; status: string; verified: boolean; createdAt: string; store: { name: string; status: string } | null }[];
+    roles: { assignedAt: string; name: string; description: string | null; permissions: string[] }[];
+    transactions: { id: string; reference: string; type: string; direction: string; status: string; currency: string; createdAt: string }[];
+    auditHistory: { id: string; action: string; actorType: string; createdAt: string; actor: { name: string; email: string } | null }[];
+    securityHistory: { id: string; type: string; severity: string; createdAt: string }[];
+    riskSignals: { id: string; type: string; score: number; status: string; source: string; reason: string | null; createdAt: string }[];
+  };
+};
+
 const statusLabel: Record<AdminUser["status"], string> = {
   ACTIVE: "Activo", PENDING_VERIFICATION: "Verificação pendente",
   SUSPENDED: "Suspenso", LOCKED: "Bloqueado", DELETED: "Eliminado",
@@ -35,6 +52,27 @@ export default function AdminUsersPage() {
   const [busyId, setBusyId] = useState("");
   const [selected, setSelected] = useState<AdminUser | null>(null);
   const [reason, setReason] = useState("");
+  const [detail, setDetail] = useState<UserDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  async function openUser(user: AdminUser) {
+    setSelected(user);
+    setReason("");
+    setDetail(null);
+    setDetailLoading(true);
+    try {
+      const response = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+        credentials: "include", cache: "no-store",
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message ?? "Não foi possível carregar a ficha.");
+      setDetail(payload as UserDetail);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Erro ao carregar a ficha.");
+    } finally {
+      setDetailLoading(false);
+    }
+  }
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -150,7 +188,7 @@ export default function AdminUsersPage() {
                       <td className="px-4 py-4"><span className={`rounded-full border px-2.5 py-1 text-[10px] ${user.status === "ACTIVE" ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-200" : user.status === "SUSPENDED" ? "border-rose-400/20 bg-rose-400/10 text-rose-200" : "border-white/10 bg-white/5 text-white/55"}`}>{statusLabel[user.status]}</span></td>
                       <td className="px-4 py-4 text-xs text-white/55">{user.activity.orders} pedidos · {user.activity.vendors} lojas</td>
                       <td className="px-4 py-4 text-xs text-white/50">{dateLabel(user.lastLoginAt)}</td>
-                      <td className="px-5 py-4 text-right"><button onClick={() => { setSelected(user); setReason(""); }} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70 hover:border-amber-300/30 hover:text-amber-100">Abrir ficha</button></td>
+                      <td className="px-5 py-4 text-right"><button onClick={() => void openUser(user)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-white/70 hover:border-amber-300/30 hover:text-amber-100">Abrir ficha</button></td>
                     </tr>)}
                 </tbody>
               </table>
@@ -171,6 +209,25 @@ export default function AdminUsersPage() {
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-[10px] uppercase tracking-wider text-white/35">Lojas</p><p className="mt-2 text-sm text-white">{selected.activity.vendors}</p></div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-[10px] uppercase tracking-wider text-white/35">Criada em</p><p className="mt-2 text-sm text-white">{dateLabel(selected.createdAt)}</p></div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4"><p className="text-[10px] uppercase tracking-wider text-white/35">Último acesso</p><p className="mt-2 text-sm text-white">{dateLabel(selected.lastLoginAt)}</p></div>
+              </div>
+              <div className="mt-6 border-t border-white/10 pt-5">
+                <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-white">Histórico e actividade da conta</h3>{detailLoading && <span className="text-[10px] text-white/40">A carregar dados...</span>}</div>
+                {detail && <>
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                    <div className="rounded-xl bg-white/[0.03] p-3"><p className="text-white/35">Tipo de conta</p><p className="mt-1 text-white">{detail.identity.role}</p></div>
+                    <div className="rounded-xl bg-white/[0.03] p-3"><p className="text-white/35">Perfil / idioma</p><p className="mt-1 text-white">{detail.identity.profile?.displayName || "—"} · {detail.identity.profile?.locale || "—"}</p></div>
+                    <div className="rounded-xl bg-white/[0.03] p-3"><p className="text-white/35">Telefone verificado</p><p className="mt-1 text-white">{dateLabel(detail.identity.phoneVerifiedAt)}</p></div>
+                    <div className="rounded-xl bg-white/[0.03] p-3"><p className="text-white/35">Conta actualizada</p><p className="mt-1 text-white">{dateLabel(detail.identity.updatedAt)}</p></div>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    <div className="rounded-xl border border-white/10 p-3"><p className="text-[10px] uppercase text-white/35">Encomendas recentes</p><p className="mt-1 text-xl text-white">{detail.activity.orders.length}</p>{detail.activity.orders.slice(0,4).map(order => <p key={order.id} className="mt-2 text-[11px] text-white/60">{order.status} · {new Intl.NumberFormat("pt-AO",{style:"currency",currency:order.currency,maximumFractionDigits:0}).format(order.total)}</p>)}</div>
+                    <div className="rounded-xl border border-white/10 p-3"><p className="text-[10px] uppercase text-white/35">Empresas / lojas</p><p className="mt-1 text-xl text-white">{detail.activity.vendors.length}</p>{detail.activity.vendors.slice(0,4).map(vendor => <p key={vendor.id} className="mt-2 text-[11px] text-white/60">{vendor.name} · {vendor.status}</p>)}</div>
+                  </div>
+                  <div className="mt-4 rounded-xl border border-white/10 p-3"><p className="text-[10px] uppercase text-white/35">Acessos e permissões atribuídos</p>{detail.activity.roles.length ? detail.activity.roles.map(role => <div key={role.name} className="mt-2"><p className="text-xs text-amber-100">{role.name}</p><p className="text-[10px] text-white/40">{role.permissions.length} permissões · desde {dateLabel(role.assignedAt)}</p></div>) : <p className="mt-2 text-xs text-white/45">Sem perfis operacionais delegados.</p>}</div>
+                  <div className="mt-4 rounded-xl border border-white/10 p-3"><p className="text-[10px] uppercase text-white/35">Sessões recentes</p>{detail.activity.sessions.length ? detail.activity.sessions.slice(0,5).map(session => <p key={session.id} className="mt-2 text-[11px] text-white/60">{dateLabel(session.lastSeenAt || session.createdAt)} · {session.revokedAt ? "Revogada" : session.expiresAt ? "Registada" : "—"} · {(session.userAgent || "Dispositivo não identificado").slice(0,90)}</p>) : <p className="mt-2 text-xs text-white/45">Sem sessões registadas.</p>}</div>
+                  <div className="mt-4 rounded-xl border border-white/10 p-3"><p className="text-[10px] uppercase text-white/35">Transacções recentes</p>{detail.activity.transactions.length ? detail.activity.transactions.slice(0,5).map(tx => <p key={tx.id} className="mt-2 text-[11px] text-white/60">{tx.type} · {tx.status} · {tx.reference}</p>) : <p className="mt-2 text-xs text-white/45">Sem transacções associadas como actor.</p>}</div>
+                  <div className="mt-4 rounded-xl border border-white/10 p-3"><p className="text-[10px] uppercase text-white/35">Auditoria, segurança e risco</p>{detail.activity.auditHistory.slice(0,5).map(item => <p key={item.id} className="mt-2 text-[11px] text-white/60">{item.action} · {dateLabel(item.createdAt)} · {item.actor?.name || item.actorType}</p>)}{detail.activity.securityHistory.slice(0,3).map(item => <p key={item.id} className="mt-2 text-[11px] text-rose-200/70">{item.severity} · {item.type} · {dateLabel(item.createdAt)}</p>)}{detail.activity.riskSignals.slice(0,3).map(item => <p key={item.id} className="mt-2 text-[11px] text-amber-100/70">Risco {item.score} · {item.type} · {item.status}{item.reason ? ` · ${item.reason}` : ""}</p>)}{!detail.activity.auditHistory.length && !detail.activity.securityHistory.length && !detail.activity.riskSignals.length && <p className="mt-2 text-xs text-white/45">Sem ocorrências de auditoria ou risco associadas.</p>}</div>
+                </>}
               </div>
               {selected.isFounder ? <p className="mt-5 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 text-xs text-amber-100/80">Conta do fundador protegida. Não pode ser suspensa por este módulo.</p>
                 : ["ACTIVE", "SUSPENDED"].includes(selected.status) && <div className="mt-6 border-t border-white/10 pt-5"><label className="block text-xs text-white/55">Motivo obrigatório para {selected.status === "SUSPENDED" ? "reactivação" : "suspensão"}</label><textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} maxLength={500} placeholder="Descreva a razão operacional (mínimo 8 caracteres)..." className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white outline-none focus:border-amber-300/40" /><div className="mt-3 flex items-center justify-between gap-3"><span className="text-[10px] text-white/30">{reason.length}/500</span><button disabled={busyId === selected.id || reason.trim().length < 8} onClick={() => void changeStatus(selected)} className={`rounded-xl px-4 py-3 text-xs font-semibold disabled:opacity-40 ${selected.status === "SUSPENDED" ? "bg-emerald-300/15 text-emerald-100" : "bg-rose-400/15 text-rose-100"}`}>{busyId === selected.id ? "A processar..." : selected.status === "SUSPENDED" ? "Reactivar conta" : "Suspender conta"}</button></div></div>}
