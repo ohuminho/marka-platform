@@ -58,7 +58,7 @@ export default function OwnerControlCenterPage() {
         <section className="space-y-3"><div className="flex items-end justify-between"><div><h2 className="text-lg font-semibold text-white">Visão geral do negócio</h2><p className="mt-1 text-xs text-white/40">Indicadores calculados directamente a partir dos registos da plataforma</p></div><span className="text-[10px] text-white/30">AOA · Kwanza</span></div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Metric label="Utilizadores" value={count(m.users)} detail={count(m.activeUsers)+" activos · "+count(m.suspendedUsers)+" suspensos"} href="/app/owner/users"/>
-            <Metric label="Empresas / vendedores" value={count(m.vendors)} detail={count(m.organizations)+" organizações registadas"} href="/app/admin/vendors"/>
+            <Metric label="Empresas / vendedores" value={count(m.vendors)} detail="Entidades comerciais registadas" href="/app/admin/vendors"/>
             <Metric label="Vendas concluídas" value={count(m.completedOrders)} detail={money(m.completedSalesValue)} href="/app/admin/reports"/>
             <Metric label="Encomendas pendentes" value={count(m.pendingOrders)} detail={money(m.pendingOrderValue)+" em valor de encomendas"} href="/app/admin/reports"/>
           </div>
