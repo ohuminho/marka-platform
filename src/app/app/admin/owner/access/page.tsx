@@ -154,6 +154,24 @@ export default function MarkaOwnerAccessPage() {
             </div>
           )}
 
+          {!loading && data && data.roles.length === 0 && (
+            <section className="rounded-2xl border border-[#E5B84B]/35 bg-[#E5B84B]/[0.07] p-5 sm:p-6" aria-live="polite">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E5B84B]">Configuração inicial necessária</p>
+              <h2 className="mt-2 text-lg font-semibold text-[var(--theme-text)]">Os perfis operacionais ainda não existem</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--theme-text)]/65">
+                Este é o motivo pelo qual ainda não aparecem perfis para atribuir. Cria agora os sete templates oficiais de acesso. A operação fica registada na auditoria e não concede privilégios de fundador a nenhum colaborador.
+              </p>
+              <button
+                type="button"
+                onClick={() => void mutate({ action: "SYNC_TEMPLATES" })}
+                disabled={busy}
+                className="mt-4 min-h-11 rounded-xl bg-[#E5B84B] px-5 py-3 text-xs font-semibold text-[#17130A] transition hover:bg-[#f0c65b] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {busy ? "A criar os perfis…" : "Criar os 7 perfis operacionais"}
+              </button>
+            </section>
+          )}
+
           <section className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
             <div className="rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface-strong)]/[0.045] p-5 sm:p-6">
               <div className="flex items-start justify-between gap-4">
