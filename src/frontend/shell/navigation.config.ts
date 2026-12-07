@@ -355,8 +355,8 @@ export const NavigationConfig = {
       items: [
         {
           title: "Owner Control Center",
-          route: "/app/admin",
-          description: "Single executive control center for all MARKA operations",
+          route: "/app/owner",
+          description: "Gestão global do negócio, utilizadores e operações MARKA",
         },
       ],
     },
