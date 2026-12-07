@@ -50,8 +50,8 @@ export default function AdminFinancePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const response = await fetch("/api/admin/finance/controls", {
         credentials: "include", cache: "no-store",
@@ -67,7 +67,7 @@ export default function AdminFinancePage() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(false); }, [load]);
 
   const findings = data?.findings ?? [];
   return <DynamicBackground><AppShell>
