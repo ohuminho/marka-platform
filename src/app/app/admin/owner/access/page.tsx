@@ -137,13 +137,13 @@ export default function MarkaOwnerAccessPage() {
         <main className="mx-auto w-full max-w-7xl space-y-8 pb-12">
           <header className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.28em] text-[#E5B84B]/75">MARKA · Owner Console</p>
+              <p className="text-[10px] uppercase tracking-[0.28em] text-[#E5B84B]/75">MARKA · Owner Control Center</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--theme-text)]">Acessos e equipa</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--theme-text)]/50">
                 Delegue responsabilidades sem partilhar a conta do proprietário. Cada perfil tem permissões próprias e todas as alterações ficam registadas.
               </p>
             </div>
-            <a href="/app/admin/owner" className="rounded-full border border-[var(--theme-border)] px-4 py-2 text-xs text-[var(--theme-text)]/70 transition hover:border-[#E5B84B]/50 hover:text-[#E5B84B]">
+            <a href="/app/owner" className="rounded-full border border-[var(--theme-border)] px-4 py-2 text-xs text-[var(--theme-text)]/70 transition hover:border-[#E5B84B]/50 hover:text-[#E5B84B]">
               ← Voltar ao Owner Console
             </a>
           </header>
