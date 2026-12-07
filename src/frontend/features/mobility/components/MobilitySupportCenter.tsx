@@ -34,6 +34,9 @@ const panel = "rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-s
 export default function MobilitySupportCenter() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [isStaff, setIsStaff] = useState(false);
+  const [canManage, setCanManage] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [pagination, setPagination] = useState({ limit: 25, offset: 0, total: 0, hasMore: false });
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -49,11 +52,13 @@ export default function MobilitySupportCenter() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/support/tickets", { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch(`/api/support/tickets?limit=25&offset=${offset}`, { credentials: "same-origin", cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Não foi possível carregar o suporte.");
       setTickets(data.tickets || []);
       setIsStaff(Boolean(data.isStaff));
+      setCanManage(Boolean(data.canManage));
+      setPagination(data.pagination || { limit: 25, offset, total: data.tickets?.length || 0, hasMore: false });
       const requestedTicketId = new URLSearchParams(window.location.search).get("ticket");
       setActiveId((current) => (
         requestedTicketId && data.tickets?.some((ticket: SupportTicket) => ticket.id === requestedTicketId)
@@ -65,7 +70,7 @@ export default function MobilitySupportCenter() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [offset]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadTickets(); }, 0);
@@ -85,6 +90,8 @@ export default function MobilitySupportCenter() {
       setSubject(""); setDescription(""); setPriority("NORMAL");
       setSuccess(`Pedido ${data.ticket.reference} registado. Guarda a referência para acompanhamento.`);
       setActiveId(data.ticket.id);
+      setOffset(0);
+      if (offset !== 0) return;
       await loadTickets();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha ao enviar o pedido.");
@@ -140,7 +147,7 @@ export default function MobilitySupportCenter() {
           </div>
           <div className="rounded-2xl border border-white/15 bg-white/[.04] px-4 py-3">
             <p className="text-[9px] uppercase tracking-[.18em] text-white/45">Pedidos registados</p>
-            <p className="mt-1 text-2xl font-semibold text-[#e8cd91]">{tickets.length}</p>
+            <p className="mt-1 text-2xl font-semibold text-[#e8cd91]">{pagination.total}</p>
           </div>
         </div>
       </div>
@@ -197,7 +204,7 @@ export default function MobilitySupportCenter() {
                     <p className="text-[9px] font-bold tracking-[.14em] text-[#b89a5b]">{active.reference} · {active.category}</p>
                     <h4 className="mt-2 text-base font-semibold text-[var(--theme-text)]">{active.subject}</h4>
                     <div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-[var(--theme-background)] px-3 py-1 text-[10px] text-[var(--theme-text-muted)]">{statusLabels[active.status]}</span><span className="rounded-full bg-[var(--theme-background)] px-3 py-1 text-[10px] text-[var(--theme-text-muted)]">Prioridade {priorityLabels[active.priority]}</span></div>
-                    {isStaff && <div className="mt-3 flex flex-wrap gap-2">
+                    {canManage && <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" disabled={sending} onClick={() => void changeStatus("WAITING_FOR_USER")} className="rounded-full border border-[var(--theme-border)] px-3 py-2 text-[10px] text-[var(--theme-text)] disabled:opacity-50">Aguardar utilizador</button>
                       <button type="button" disabled={sending} onClick={() => void changeStatus("RESOLVED")} className="rounded-full border border-emerald-500/30 px-3 py-2 text-[10px] text-[var(--theme-text)] disabled:opacity-50">Marcar resolvido</button>
                       <button type="button" disabled={sending} onClick={() => void changeStatus("CLOSED")} className="rounded-full border border-red-500/30 px-3 py-2 text-[10px] text-[var(--theme-text)] disabled:opacity-50">Encerrar pedido</button>
@@ -209,15 +216,22 @@ export default function MobilitySupportCenter() {
                       <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-[var(--theme-text-muted)]">{message.body}</p>
                     </div>)}
                   </div>
-                  {active.status !== "CLOSED" && <form onSubmit={submitReply} className="border-t border-[var(--theme-border)] p-4">
+                  {active.status !== "CLOSED" && (!isStaff || canManage) && <form onSubmit={submitReply} className="border-t border-[var(--theme-border)] p-4">
                     <label className="sr-only" htmlFor="support-reply">Responder ao pedido</label>
-                    <textarea id="support-reply" value={reply} onChange={(e) => setReply(e.target.value)} rows={2} maxLength={5000} placeholder={isStaff ? "Escreve a resposta da equipa MARKA…" : "Adicionar informação ou responder…"} className="w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-background)] p-3 text-xs text-[var(--theme-text)] outline-none focus:border-[#b89a5b]" />
+                    <textarea id="support-reply" value={reply} onChange={(e) => setReply(e.target.value)} rows={2} maxLength={5000} placeholder={canManage ? "Escreve a resposta da equipa MARKA…" : "Adicionar informação ou responder…"} className="w-full rounded-xl border border-[var(--theme-border)] bg-[var(--theme-background)] p-3 text-xs text-[var(--theme-text)] outline-none focus:border-[#b89a5b]" />
                     <button disabled={sending || !reply.trim()} className="mt-2 rounded-full bg-[#d8c18c] px-4 py-2 text-xs font-bold text-[#171814] disabled:opacity-50">{sending ? "A enviar…" : "Enviar resposta"}</button>
                   </form>}
                 </> : <p className="p-6 text-sm text-[var(--theme-text-muted)]">Selecciona um pedido para ver a conversa.</p>}
               </div>
             </div>
           )}
+          {!loading && pagination.total > pagination.limit && <div className="flex items-center justify-between border-t border-[var(--theme-border)] px-4 py-3">
+            <p className="text-[10px] text-[var(--theme-text-muted)]">A mostrar {pagination.offset + 1}–{Math.min(pagination.offset + tickets.length, pagination.total)} de {pagination.total}</p>
+            <div className="flex gap-2">
+              <button type="button" disabled={offset <= 0} onClick={() => setOffset(Math.max(0, offset - pagination.limit))} className="rounded-full border border-[var(--theme-border)] px-3 py-2 text-[10px] text-[var(--theme-text)] disabled:opacity-40">Anterior</button>
+              <button type="button" disabled={!pagination.hasMore} onClick={() => setOffset(offset + pagination.limit)} className="rounded-full border border-[var(--theme-border)] px-3 py-2 text-[10px] text-[var(--theme-text)] disabled:opacity-40">Seguinte</button>
+            </div>
+          </div>}
         </div>
       </div>
     </section>
