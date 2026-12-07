@@ -14,6 +14,10 @@ async function main(): Promise<void> {
     new URL("../../../src/core/auth/sessions/session.service.ts", import.meta.url),
     "utf8",
   );
+  const authorizationService = await readFile(
+    new URL("../../../src/core/authorization/authorization.service.ts", import.meta.url),
+    "utf8",
+  );
 
   // Owner Console must be protected by the current database-backed session.
   assert.match(accessRoute, /new SessionService\(\)\.validate\(token\)/);
@@ -47,11 +51,30 @@ async function main(): Promise<void> {
   assert.match(accessRoute, /ADMIN_ROLE_TEMPLATES_SYNCHRONIZED/);
   assert.match(accessRoute, /Cache-Control.*private, no-store/);
 
+  // Every template permission must be accepted by the central authorization gate.
+  const templateActions = [...accessRoute.matchAll(/"(ADMIN_[A-Z_]+)"/g)].map((match) => match[1]);
+  const supportedActions = new Set([...authorization.matchAll(/"(ADMIN_[A-Z_]+)"/g)].map((match) => match[1]));
+  assert.ok(templateActions.length > 0, "Role templates must declare permissions.");
+  for (const action of templateActions) {
+    assert.ok(supportedActions.has(action), `Template permission ${action} is not supported by the central authorization gate.`);
+  }
+
+  // Read-only profiles must never gain write or review capabilities by accident.
+  for (const roleName of ["ANALYST_READONLY", "FINANCE_AUDITOR_READONLY"]) {
+    const roleBlock = accessRoute.match(new RegExp(`${roleName}: \\[([^\\]]+)\\]`))?.[1];
+    assert.ok(roleBlock, `Missing ${roleName} template.`);
+    const actions = [...roleBlock.matchAll(/"(ADMIN_[A-Z_]+)"/g)].map((match) => match[1]);
+    assert.ok(actions.length > 0, `${roleName} must have at least one permission.`);
+    assert.ok(actions.every((action) => action.endsWith("_READ")), `${roleName} must remain strictly read-only.`);
+  }
+
   // Delegated staff authorization must remain separate from founder access.
   assert.match(authorization, /if \(user\.isFounder\)/);
   assert.match(authorization, /organizationMembership\.findFirst/);
   assert.match(authorization, /authorizationService\.hasPermission/);
   assert.match(authorization, /status: "ACTIVE"/);
+  assert.match(authorizationService, /organizationId: context\.organizationId/);
+  assert.match(authorizationService, /role: \{\s*status: "ACTIVE"/);
 
   console.log("Owner access security regression tests passed.");
 }
