@@ -63,7 +63,9 @@ export default function MobilitySupportCenter() {
       setActiveId((current) => (
         requestedTicketId && data.tickets?.some((ticket: SupportTicket) => ticket.id === requestedTicketId)
           ? requestedTicketId
-          : current || data.tickets?.[0]?.id || ""
+          : data.tickets?.some((ticket: SupportTicket) => ticket.id === current)
+            ? current
+            : data.tickets?.[0]?.id || ""
       ));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha ao carregar o suporte.");
