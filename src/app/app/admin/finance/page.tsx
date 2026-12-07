@@ -67,7 +67,10 @@ export default function AdminFinancePage() {
     }
   }, []);
 
-  useEffect(() => { void load(false); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load(false); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   const findings = data?.findings ?? [];
   return <DynamicBackground><AppShell>
