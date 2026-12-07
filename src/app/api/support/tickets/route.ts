@@ -42,14 +42,18 @@ async function getActor() {
   });
   if (!user || ["SUSPENDED", "LOCKED", "DELETED"].includes(user.status)) return null;
 
-  const staffAuthorization = await authorizeAdminPermission("ADMIN_SUPPORT_READ");
+  const [readAuthorization, manageAuthorization] = await Promise.all([
+    authorizeAdminPermission("ADMIN_SUPPORT_READ"),
+    authorizeAdminPermission("ADMIN_SUPPORT_MANAGE"),
+  ]);
   return {
     ...user,
-    isStaff: user.isFounder || !("error" in staffAuthorization),
+    isStaff: user.isFounder || !("error" in readAuthorization),
+    canManage: user.isFounder || !("error" in manageAuthorization),
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const actor = await getActor();
     if (!actor) {
@@ -59,10 +63,18 @@ export async function GET() {
       );
     }
 
-    const tickets = await prisma.supportTicket.findMany({
-      where: actor.isStaff ? {} : { userId: actor.id },
+    const url = new URL(request.url);
+    const requestedLimit = Number(url.searchParams.get("limit") ?? 25);
+    const requestedOffset = Number(url.searchParams.get("offset") ?? 0);
+    const limit = Number.isFinite(requestedLimit) ? Math.min(50, Math.max(1, Math.floor(requestedLimit))) : 25;
+    const offset = Number.isFinite(requestedOffset) ? Math.max(0, Math.floor(requestedOffset)) : 0;
+    const where = actor.isStaff ? {} : { userId: actor.id };
+    const [tickets, total] = await Promise.all([
+      prisma.supportTicket.findMany({
+      where,
       orderBy: [{ updatedAt: "desc" }],
-      take: actor.isStaff ? 200 : 50,
+      skip: offset,
+      take: limit,
       include: {
         requester: { select: { id: true, name: true, email: true } },
         messages: {
@@ -70,10 +82,12 @@ export async function GET() {
           include: { author: { select: { id: true, name: true } } },
         },
       },
-    });
+    }),
+    prisma.supportTicket.count({ where }),
+    ]);
 
     return NextResponse.json(
-      { tickets, isStaff: actor.isStaff },
+      { tickets, isStaff: actor.isStaff, canManage: actor.canManage, pagination: { limit, offset, total, hasMore: offset + tickets.length < total } },
       { headers: { "Cache-Control": "private, no-store, max-age=0" } },
     );
   } catch (error) {
@@ -206,14 +220,46 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ message: "Pedido de suporte não encontrado." }, { status: 404 });
     }
 
-    const ticket = await prisma.supportTicket.update({
-      where: { id: ticketId },
-      data: {
-        status: status as (typeof SUPPORT_STATUSES)[number],
-        resolvedAt: status === "RESOLVED" ? new Date() : null,
-      },
-      select: { id: true, reference: true, status: true, resolvedAt: true, updatedAt: true },
+    const ticket = await prisma.$transaction(async (tx) => {
+      const current = await tx.supportTicket.findUnique({
+        where: { id: ticketId },
+        select: { status: true },
+      });
+      if (!current) return null;
+      if (current.status === status) {
+        return tx.supportTicket.findUnique({
+          where: { id: ticketId },
+          select: { id: true, reference: true, status: true, resolvedAt: true, updatedAt: true },
+        });
+      }
+      const updated = await tx.supportTicket.update({
+        where: { id: ticketId },
+        data: {
+          status: status as (typeof SUPPORT_STATUSES)[number],
+          resolvedAt: status === "RESOLVED" ? new Date() : null,
+        },
+        select: { id: true, reference: true, status: true, resolvedAt: true, updatedAt: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: actor.id,
+          actorType: "USER",
+          action: "SUPPORT_TICKET_STATUS_UPDATED",
+          entityType: "SUPPORT_TICKET",
+          entityId: ticketId,
+          metadata: {
+            reference: existing.reference,
+            fromStatus: current.status,
+            toStatus: status,
+            decisionAt: new Date().toISOString(),
+          },
+        },
+      });
+      return updated;
     });
+    if (!ticket) {
+      return NextResponse.json({ message: "Pedido de suporte não encontrado." }, { status: 404 });
+    }
 
     if (existing.requester.email) {
       const statusLabels: Record<string, string> = {
