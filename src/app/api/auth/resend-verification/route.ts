@@ -92,10 +92,9 @@ export async function POST(
     const verificationService =
       new VerificationService();
 
-    await verificationService.invalidateActiveTokens(
-      user.id
-    );
-
+    // Keep any previously valid link usable until the provider accepts
+    // the replacement email. A failed provider request must not strand
+    // the user without a working verification link.
     const verification =
       await verificationService.createToken(
         user.id
@@ -110,6 +109,13 @@ export async function POST(
       token: verification.token,
       expiresAt: verification.expiresAt,
     });
+
+    // The provider accepted the replacement; now retire older links
+    // while preserving the token contained in the accepted email.
+    await verificationService.invalidateActiveTokens(
+      user.id,
+      verification.token
+    );
 
     return Response.json({
       message: genericMessage,
