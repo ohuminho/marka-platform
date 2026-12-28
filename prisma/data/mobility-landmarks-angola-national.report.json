@@ -1,39 +1,39 @@
 {
   "countryCode": "AO",
   "source": "Geofabrik Angola OpenStreetMap extract",
-  "snapshotTimestamp": "2026-12-06T21:21:20Z",
-  "sourceFeatureCount": 17417,
-  "eligibleFeaturesInsideAngola": 13106,
-  "rejectedOutsideAngola": 453,
-  "rejectedUnusableGeometryOrMetadata": 8443,
-  "finalRecordCount": 6901,
+  "snapshotTimestamp": "2026-12-27T21:21:36Z",
+  "sourceFeatureCount": 17482,
+  "eligibleFeaturesInsideAngola": 13142,
+  "rejectedOutsideAngola": 455,
+  "rejectedUnusableGeometryOrMetadata": 8492,
+  "finalRecordCount": 6911,
   "recordsByCategory": {
     "AERODROME": 80,
     "ATM": 9,
     "ATTRACTION": 83,
     "BANK": 235,
-    "CAFE": 50,
+    "CAFE": 51,
     "CITY": 19,
     "CLINIC": 157,
     "EMERGENCY_SERVICE": 14,
-    "FUEL_STATION": 140,
+    "FUEL_STATION": 141,
     "GOVERNMENT_OFFICE": 1,
-    "HOSPITAL": 220,
-    "HOTEL": 227,
+    "HOSPITAL": 221,
+    "HOTEL": 228,
     "MARKET": 81,
     "NEIGHBOURHOOD": 378,
     "OFFICE": 3,
-    "PHARMACY": 270,
+    "PHARMACY": 271,
     "POLICE_STATION": 118,
     "POST_OFFICE": 10,
     "RAILWAY_STATION": 110,
     "RESTAURANT": 529,
-    "SCHOOL": 880,
+    "SCHOOL": 881,
     "SHOPPING_CENTRE": 24,
     "SUPERMARKET": 149,
     "TOWN": 134,
-    "TRANSPORT_HUB": 57,
-    "VILLAGE": 2923
+    "TRANSPORT_HUB": 58,
+    "VILLAGE": 2926
   },
   "recordsByProvince": {
     "Bengo": 84,
@@ -46,20 +46,20 @@
     "Cubango": 102,
     "Cunene": 113,
     "Huambo": 443,
-    "Huíla": 1081,
-    "Icolo e Bengo": 158,
-    "Luanda": 1467,
+    "Huíla": 1084,
+    "Icolo e Bengo": 160,
+    "Luanda": 1471,
     "Lunda-Norte": 219,
     "Lunda-Sul": 101,
     "Malanje": 441,
     "Moxico": 177,
     "Moxico Leste": 62,
-    "Namibe": 336,
+    "Namibe": 337,
     "UNASSIGNED": 6,
     "Uíge": 523,
     "Zaire": 152
   },
-  "adminBoundaryFeatureCount": 2566,
+  "adminBoundaryFeatureCount": 2592,
   "provinceBoundaryNames": [
     "Bengo",
     "Benguela",
@@ -86,7 +86,7 @@
   "currentProvinceBoundariesComplete": true,
   "provinceAssignmentMode": "ALL_21_BOUNDARIES",
   "municipalityReferenceCount": 326,
-  "recordsWithMunicipality": 6891,
+  "recordsWithMunicipality": 6901,
   "recordsWithoutProvince": 6,
   "recordsWithoutMunicipality": 10,
   "limitations": [
@@ -97,9 +97,9 @@
     "This is a candidate catalogue. It is not automatically imported into the production database.",
     "Municipalities are spatially assigned only when exactly one valid municipal polygon covers the point; conflicting previous OSM administrative tags are corrected to the polygon result and retained as aliases for audit/search."
   ],
-  "snapshotAgeDays": 0.69,
+  "snapshotAgeDays": 0.61,
   "maximumAllowedSnapshotAgeDays": 30,
-  "preMunicipalityDedupeRecordCount": 6925,
+  "preMunicipalityDedupeRecordCount": 6935,
   "municipalitySpatialJoin": {
     "source": "https://services.arcgis.com/uHAHKfH1Z5ye1Oe0/arcgis/rest/services/Nova_Divisao_Administrativa_de_Angola_WFL1/FeatureServer/0",
     "sourceDescription": "Nova DPA municipal polygon layer; source metadata states it is based on the 5 September 2024 Official Gazette.",
@@ -108,9 +108,9 @@
     "scopeProvinces": "ALL_21_PROVINCES",
     "assignmentMethod": "WGS84 point-in-polygon; only a single unambiguous covering municipality is accepted.",
     "conflictPolicy": "A unique current-DPA polygon match is authoritative; previous OSM province/municipality tags are retained as normalized aliases and the correction is recorded in the audit.",
-    "already_assigned": 836,
-    "administrative_conflicts_corrected": 26,
-    "assigned": 6053,
+    "already_assigned": 835,
+    "administrative_conflicts_corrected": 27,
+    "assigned": 6063,
     "outside_municipal_polygons": 10,
     "repaired_source_geometries": 3,
     "duplicates_merged_for_database_uniqueness": 24,
@@ -300,12 +300,12 @@
         "currentMunicipality": "Navegantes"
       },
       {
-        "name": "Chela (Km 211)",
-        "sourceRef": "osm:node/2631795513",
-        "previousProvince": "Huíla",
-        "currentProvince": "Namibe",
+        "name": "Fenda da Tundavala/Tundavala Gap",
+        "sourceRef": "osm:node/7848173791",
+        "previousProvince": "Namibe",
+        "currentProvince": "Huíla",
         "previousMunicipality": null,
-        "currentMunicipality": "Bibala"
+        "currentMunicipality": "Lubango"
       },
       {
         "name": "Alto Chama",
@@ -322,6 +322,14 @@
         "currentProvince": "Huíla",
         "previousMunicipality": null,
         "currentMunicipality": "Chipindo"
+      },
+      {
+        "name": "Tchilemba",
+        "sourceRef": "osm:node/14490763932",
+        "previousProvince": "Huíla",
+        "currentProvince": "Namibe",
+        "previousMunicipality": null,
+        "currentMunicipality": "Bibala"
       }
     ]
   },
@@ -377,18 +385,18 @@
       "withoutMunicipality": 0
     },
     "Huíla": {
-      "total": 1081,
-      "withMunicipality": 1081,
+      "total": 1084,
+      "withMunicipality": 1084,
       "withoutMunicipality": 0
     },
     "Icolo e Bengo": {
-      "total": 158,
-      "withMunicipality": 158,
+      "total": 160,
+      "withMunicipality": 160,
       "withoutMunicipality": 0
     },
     "Luanda": {
-      "total": 1467,
-      "withMunicipality": 1467,
+      "total": 1471,
+      "withMunicipality": 1471,
       "withoutMunicipality": 0
     },
     "Lunda-Norte": {
@@ -417,8 +425,8 @@
       "withoutMunicipality": 0
     },
     "Namibe": {
-      "total": 336,
-      "withMunicipality": 333,
+      "total": 337,
+      "withMunicipality": 334,
       "withoutMunicipality": 3
     },
     "UNASSIGNED": {
